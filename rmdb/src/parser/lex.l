@@ -14,7 +14,8 @@
 #include "ast.h"
 #include "yacc.tab.h"
 #include <iostream>
-
+#include <climits>
+#include <cstdlib>
 // automatically update location
 #define YY_USER_ACTION \
     yylloc->first_line = yylloc->last_line; \
@@ -75,6 +76,7 @@ single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."
 "SET" { return SET; }
 "SELECT" { return SELECT; }
 "INT" { return INT; }
+"BIGINT" {return BIGINT;}
 "CHAR" { return CHAR; }
 "FLOAT" { return FLOAT; }
 "INDEX" { return INDEX; }
@@ -97,8 +99,14 @@ single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."
 }
     /* literals */
 {value_int} {
-    yylval->sv_int = atoi(yytext);
-    return VALUE_INT;
+    long long n = std::strtoll(yytext, nullptr, 10);
+    if (n >= INT_MIN && n <= INT_MAX) {
+        yylval->sv_int = static_cast<int>(n);
+        return VALUE_INT;
+    }
+
+    yylval->sv_str = yytext;
+    return VALUE_BIGINT;
 }
 {value_float} {
     yylval->sv_float = atof(yytext);

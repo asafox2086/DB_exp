@@ -24,6 +24,15 @@ inline int ix_compare(const char *a, const char *b, ColType type, int col_len) {
             int ib = *(int *)b;
             return (ia < ib) ? -1 : ((ia > ib) ? 1 : 0);
         }
+        case TYPE_BIGINT:{
+            std::int64_t left,right;
+            std::memcpy(&left,a,sizeof(left));
+            std::memcpy(&right,b,sizeof(right));
+            if(left<right) return -1;
+            if(left>right) return 1;
+            return 0;
+        }
+
         case TYPE_FLOAT: {
             float fa = *(float *)a;
             float fb = *(float *)b;

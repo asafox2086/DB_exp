@@ -33,6 +33,7 @@ struct Value {
     union {
         int int_val;      // int value
         float float_val;  // float value
+        std::int64_t bigint_val; //add bigint
     };
     std::string str_val;  // string value
 
@@ -46,6 +47,11 @@ struct Value {
     void set_float(float float_val_) {
         type = TYPE_FLOAT;
         float_val = float_val_;
+    }
+
+    void set_bigint(std::int64_t value){
+        type=TYPE_BIGINT;
+        bigint_val=value;
     }
 
     void set_str(std::string str_val_) {
@@ -68,6 +74,9 @@ struct Value {
             }
             memset(raw->data, 0, len);
             memcpy(raw->data, str_val.c_str(), str_val.size());
+        } else if(type==TYPE_BIGINT){
+            assert(len==sizeof(bigint_val));
+            memcpy(raw->data,&bigint_val,sizeof(bigint_val));
         }
     }
 };

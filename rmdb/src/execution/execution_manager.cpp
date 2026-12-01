@@ -161,6 +161,10 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot, 
             char *rec_buf = Tuple->data + col.offset;
             if (col.type == TYPE_INT) {
                 col_str = std::to_string(*(int *)rec_buf);
+            } else if(col.type==TYPE_BIGINT){
+                std::int64_t value;
+                std::memcpy(&value,rec_buf,sizeof(value));
+                col_str=std::to_string(value);
             } else if (col.type == TYPE_FLOAT) {
                 col_str = std::to_string(*(float *)rec_buf);
             } else if (col.type == TYPE_STRING) {

@@ -39,12 +39,36 @@ class ProjectionExecutor : public AbstractExecutor {
         len_ = curr_offset;
     }
 
-    void beginTuple() override {}
+    void beginTuple() override {
+        prev_->beginTuple();
+    }
 
-    void nextTuple() override {}
+    void nextTuple() override {
+        prev_->nextTuple();
+    }
+
+    bool is_end() const override{
+        return prev_->is_end();
+    }
+
+    const std::vector<ColMeta>& cols() const override{
+        return cols_;
+    }
+
+    size_t tupleLen() const override{
+        return len_;
+    }
 
     std::unique_ptr<RmRecord> Next() override {
-        return nullptr;
+        auto input=prev_->Next();
+        auto output=std::make_unique<RmRecord>(len_);
+        const auto& input_cols=prev_->cols();
+        for(size_t i=0;i<cols_.size();i++){
+            const auto& src=input_cols[sel_idxs_[i]];
+            const auto& dst=cols_[i];
+            std::memcpy(output->data+dst.offset,input->data+src.offset,src.len);
+        }
+        return output;
     }
 
     Rid &rid() override { return _abstract_rid; }

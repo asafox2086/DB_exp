@@ -48,7 +48,30 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
         get_clause(x->conds, query->conds);
         check_clause(query->tables, query->conds);
     } else if (auto x = std::dynamic_pointer_cast<ast::UpdateStmt>(parse)) {
-        /** TODO: */
+        auto& tab=sm_manager_->db_.get_table(x->tab_name);
+
+        for (const auto &item : x->set_clauses) {
+            auto col = tab.get_col(item->col_name);
+            SetClause clause;
+            clause.lhs = {x->tab_name, item->col_name};
+            clause.rhs = convert_sv_value(item->val);
+
+            if (col->type == TYPE_FLOAT && clause.rhs.type == TYPE_INT) {
+                clause.rhs.set_float(static_cast<float>(clause.rhs.int_val));
+            }else if(col->type==TYPE_BIGINT && clause.rhs.type==TYPE_INT){
+                clause.rhs.set_bigint(clause.rhs.int_val);
+            }
+            if (col->type != clause.rhs.type) {
+                throw IncompatibleTypeError(coltype2str(col->type), coltype2str(clause.rhs.type));
+            }
+
+            clause.rhs.init_raw(col->len);
+            query->set_clauses.push_back(clause);
+        }
+
+        // 处理 WHERE，和下面的 DeleteStmt 分支一样
+        get_clause(x->conds, query->conds);
+        check_clause({x->tab_name}, query->conds);
 
     } else if (auto x = std::dynamic_pointer_cast<ast::DeleteStmt>(parse)) {
         //处理where条件
@@ -84,8 +107,13 @@ TabCol Analyze::check_column(const std::vector<ColMeta> &all_cols, TabCol target
         }
         target.tab_name = tab_name;
     } else {
-        /** TODO: Make sure target column exists */
-        
+        /** Done: Make sure target column exists */
+        for(const auto& col : all_cols){
+            if(col.tab_name==target.tab_name&&col.name==target.col_name){
+                return target;
+            }    
+        }
+        throw ColumnNotFoundError(target.tab_name+"."+target.col_name);
     }
     return target;
 }
@@ -131,7 +159,12 @@ void Analyze::check_clause(const std::vector<std::string> &tab_names, std::vecto
         ColType lhs_type = lhs_col->type;
         ColType rhs_type;
         if (cond.is_rhs_val) {
-            cond.rhs_val.init_raw(lhs_col->len);
+            if (lhs_type == TYPE_FLOAT && cond.rhs_val.type == TYPE_INT) {
+                cond.rhs_val.set_float(static_cast<float>(cond.rhs_val.int_val));
+            }else if(lhs_type==TYPE_BIGINT && cond.rhs_val.type==TYPE_INT){
+                cond.rhs_val.set_bigint(cond.rhs_val.int_val);
+            }
+            
             rhs_type = cond.rhs_val.type;
         } else {
             TabMeta &rhs_tab = sm_manager_->db_.get_table(cond.rhs_col.tab_name);
@@ -141,6 +174,7 @@ void Analyze::check_clause(const std::vector<std::string> &tab_names, std::vecto
         if (lhs_type != rhs_type) {
             throw IncompatibleTypeError(coltype2str(lhs_type), coltype2str(rhs_type));
         }
+        if(cond.is_rhs_val) cond.rhs_val.init_raw(lhs_col->len);
     }
 }
 
@@ -153,6 +187,12 @@ Value Analyze::convert_sv_value(const std::shared_ptr<ast::Value> &sv_val) {
         val.set_float(float_lit->val);
     } else if (auto str_lit = std::dynamic_pointer_cast<ast::StringLit>(sv_val)) {
         val.set_str(str_lit->val);
+    } else if(auto lit=std::dynamic_pointer_cast<ast::BigIntLit>(sv_val)){
+        try{
+            val.set_bigint(std::stoll(lit->text));
+        }catch(const std::out_of_range &){
+            throw RMDBError("BIGINT out of range");
+        }
     } else {
         throw InternalError("Unexpected sv value type");
     }
