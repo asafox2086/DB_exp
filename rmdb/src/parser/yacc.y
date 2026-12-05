@@ -25,7 +25,7 @@ using namespace ast;
 WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY
 // non-keywords
 %token LEQ NEQ GEQ T_EOF
-%token BIGINT
+%token BIGINT DATETIME
 
 // type-specific tokens
 %token <sv_str> IDENTIFIER VALUE_STRING VALUE_BIGINT
@@ -196,6 +196,10 @@ type:
     |   BIGINT
     {
         $$ = std::make_shared<TypeLen>(SV_TYPE_BIGINT,8);
+    }
+    |   DATETIME
+    {
+        $$ = std::make_shared<TypeLen>(SV_TYPE_DATETIME,8);
     }
     ;
 

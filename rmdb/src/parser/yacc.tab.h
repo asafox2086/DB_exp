@@ -90,11 +90,12 @@ extern int yydebug;
     GEQ = 291,                     /* GEQ  */
     T_EOF = 292,                   /* T_EOF  */
     BIGINT = 293,                  /* BIGINT  */
-    IDENTIFIER = 294,              /* IDENTIFIER  */
-    VALUE_STRING = 295,            /* VALUE_STRING  */
-    VALUE_BIGINT = 296,            /* VALUE_BIGINT  */
-    VALUE_INT = 297,               /* VALUE_INT  */
-    VALUE_FLOAT = 298              /* VALUE_FLOAT  */
+    DATETIME = 294,                /* DATETIME  */
+    IDENTIFIER = 295,              /* IDENTIFIER  */
+    VALUE_STRING = 296,            /* VALUE_STRING  */
+    VALUE_BIGINT = 297,            /* VALUE_BIGINT  */
+    VALUE_INT = 298,               /* VALUE_INT  */
+    VALUE_FLOAT = 299              /* VALUE_FLOAT  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif

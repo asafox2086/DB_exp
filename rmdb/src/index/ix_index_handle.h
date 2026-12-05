@@ -24,6 +24,7 @@ inline int ix_compare(const char *a, const char *b, ColType type, int col_len) {
             int ib = *(int *)b;
             return (ia < ib) ? -1 : ((ia > ib) ? 1 : 0);
         }
+        case TYPE_DATETIME:
         case TYPE_BIGINT:{
             std::int64_t left,right;
             std::memcpy(&left,a,sizeof(left));

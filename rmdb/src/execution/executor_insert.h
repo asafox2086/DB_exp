@@ -45,6 +45,8 @@ class InsertExecutor : public AbstractExecutor {
             auto &val = values_[i];
             if(col.type==TYPE_BIGINT && val.type == TYPE_INT){
                 val.set_bigint(val.int_val);
+            }else if (col.type==TYPE_DATETIME && val.type==TYPE_STRING){
+                val.set_datetime(val.str_val);
             }
             if (col.type != val.type) {
                 throw IncompatibleTypeError(coltype2str(col.type), coltype2str(val.type));

@@ -170,6 +170,12 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot, 
             } else if (col.type == TYPE_STRING) {
                 col_str = std::string((char *)rec_buf, col.len);
                 col_str.resize(strlen(col_str.c_str()));
+            } else if (col.type == TYPE_DATETIME){
+                std::int64_t packed;
+                std::memcpy(&packed,rec_buf,sizeof(packed));
+                std::string s=std::to_string(packed);
+                col_str=s.substr(0, 4) + "-" + s.substr(4, 2) + "-" + s.substr(6, 2)
+                                       + " " + s.substr(8, 2) + ":" + s.substr(10, 2) + ":" + s.substr(12, 2);
             }
             columns.push_back(col_str);
         }

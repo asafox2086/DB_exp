@@ -59,6 +59,54 @@ struct Value {
         str_val = std::move(str_val_);
     }
 
+    static void check_datetime_format(const std::string &s) {
+        const std::string pattern = "####-##-## ##:##:##";
+        if (s.size() != pattern.size()) {
+            throw RMDBError("Invalid datetime format");
+        }
+
+        for (size_t i = 0; i < s.size(); ++i) {
+            if (pattern[i] == '#') {
+                if (s[i] < '0' || s[i] > '9') {
+                    throw RMDBError("Invalid datetime format");
+                }
+            } else if (s[i] != pattern[i]) {
+                throw RMDBError("Invalid datetime format");
+            }
+        }
+    }
+
+    void set_datetime(const std::string &s) {
+        check_datetime_format(s);
+
+        int year   = std::stoi(s.substr(0, 4));
+        int month  = std::stoi(s.substr(5, 2));
+        int day    = std::stoi(s.substr(8, 2));
+        int hour   = std::stoi(s.substr(11, 2));
+        int minute = std::stoi(s.substr(14, 2));
+        int second = std::stoi(s.substr(17, 2));
+
+        if (year < 1000 || month < 1 || month > 12 ||
+            hour > 23 || minute > 59 || second > 59) {
+            throw RMDBError("Invalid datetime");
+        }
+
+        int days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+        bool leap = (year % 400 == 0) || (year % 4 == 0 && year % 100 != 0);
+        if (leap) days[1] = 29;
+
+        if (day < 1 || day > days[month - 1]) {
+            throw RMDBError("Invalid datetime");
+        }
+
+        std::int64_t packed = year;
+        for (int part : {month, day, hour, minute, second}) {
+            packed = packed * 100 + part;
+        }
+        bigint_val = packed;
+        type = TYPE_DATETIME;
+    }
+    
     void init_raw(int len) {
         assert(raw == nullptr);
         raw = std::make_shared<RmRecord>(len);
@@ -74,7 +122,7 @@ struct Value {
             }
             memset(raw->data, 0, len);
             memcpy(raw->data, str_val.c_str(), str_val.size());
-        } else if(type==TYPE_BIGINT){
+        } else if(type==TYPE_BIGINT || type==TYPE_DATETIME){
             assert(len==sizeof(bigint_val));
             memcpy(raw->data,&bigint_val,sizeof(bigint_val));
         }

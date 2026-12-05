@@ -60,6 +60,8 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
                 clause.rhs.set_float(static_cast<float>(clause.rhs.int_val));
             }else if(col->type==TYPE_BIGINT && clause.rhs.type==TYPE_INT){
                 clause.rhs.set_bigint(clause.rhs.int_val);
+            }else if(col->type==TYPE_DATETIME&&clause.rhs.type==TYPE_STRING){
+                clause.rhs.set_datetime(clause.rhs.str_val);
             }
             if (col->type != clause.rhs.type) {
                 throw IncompatibleTypeError(coltype2str(col->type), coltype2str(clause.rhs.type));
@@ -163,6 +165,8 @@ void Analyze::check_clause(const std::vector<std::string> &tab_names, std::vecto
                 cond.rhs_val.set_float(static_cast<float>(cond.rhs_val.int_val));
             }else if(lhs_type==TYPE_BIGINT && cond.rhs_val.type==TYPE_INT){
                 cond.rhs_val.set_bigint(cond.rhs_val.int_val);
+            }else if(lhs_type==TYPE_DATETIME&&cond.rhs_val.type==TYPE_STRING){
+                cond.rhs_val.set_datetime(cond.rhs_val.str_val);
             }
             
             rhs_type = cond.rhs_val.type;
