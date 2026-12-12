@@ -26,6 +26,7 @@ WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_CO
 // non-keywords
 %token LEQ NEQ GEQ T_EOF
 %token BIGINT DATETIME
+%token AGG_SUM AGG_MAX AGG_MIN AGG_COUNT AS
 
 // type-specific tokens
 %token <sv_str> IDENTIFIER VALUE_STRING VALUE_BIGINT
@@ -106,6 +107,10 @@ dbStmt:
         SHOW TABLES
     {
         $$ = std::make_shared<ShowTables>();
+    }
+    |   SHOW INDEX FROM tbName
+    {
+        $$ = std::make_shared<ShowIndex>($4);
     }
     ;
 
@@ -343,6 +348,37 @@ selector:
         $$ = {};
     }
     |   colList
+    |   AGG_SUM '(' col ')' AS colName
+    {
+        $3->agg = AggType::SUM;
+        $3->alias = $6;
+        $$ = {$3};
+    }
+    |   AGG_COUNT '(' col ')' AS colName
+    {
+        $3->agg = AggType::COUNT;
+        $3->alias = $6;
+        $$ = {$3};
+    }
+    |   AGG_COUNT '(' '*' ')' AS colName
+    {
+        auto col = std::make_shared<Col>("", "*");
+        col->agg = AggType::COUNT;
+        col->alias = $6;
+        $$ = {col};
+    }
+    |   AGG_MAX '(' col ')' AS colName
+    {
+        $3->agg = AggType::MAX;
+        $3->alias = $6;
+        $$ = {$3};
+    }
+    |   AGG_MIN '(' col ')' AS colName
+    {
+        $3->agg = AggType::MIN;
+        $3->alias = $6;
+        $$ = {$3};
+    }
     ;
 
 tableList:

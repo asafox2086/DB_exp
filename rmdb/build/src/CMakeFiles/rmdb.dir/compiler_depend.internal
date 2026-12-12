@@ -21,6 +21,7 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o
  /home/asafox/DB_exp/rmdb/src/execution/executor_projection.h
  /home/asafox/DB_exp/rmdb/src/execution/executor_seq_scan.h
  /home/asafox/DB_exp/rmdb/src/execution/executor_update.h
+ /home/asafox/DB_exp/rmdb/src/execution/index_changes.h
  /home/asafox/DB_exp/rmdb/src/index/ix.h
  /home/asafox/DB_exp/rmdb/src/index/ix_defs.h
  /home/asafox/DB_exp/rmdb/src/index/ix_index_handle.h

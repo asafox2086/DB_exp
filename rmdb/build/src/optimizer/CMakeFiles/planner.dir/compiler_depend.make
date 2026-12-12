@@ -18,6 +18,7 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: /home/asafox/DB_exp/rmdb/src
   /home/asafox/DB_exp/rmdb/src/execution/executor_projection.h \
   /home/asafox/DB_exp/rmdb/src/execution/executor_seq_scan.h \
   /home/asafox/DB_exp/rmdb/src/execution/executor_update.h \
+  /home/asafox/DB_exp/rmdb/src/execution/index_changes.h \
   /home/asafox/DB_exp/rmdb/src/index/ix.h \
   /home/asafox/DB_exp/rmdb/src/index/ix_defs.h \
   /home/asafox/DB_exp/rmdb/src/index/ix_index_handle.h \
@@ -586,23 +587,7 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: /home/asafox/DB_exp/rmdb/src
 
 /usr/include/c++/13/backward/binders.h:
 
-/usr/include/c++/13/streambuf:
-
-/usr/include/c++/13/bits/memory_resource.h:
-
-/usr/include/c++/13/bits/this_thread_sleep.h:
-
-/usr/include/c++/13/bits/shared_ptr_base.h:
-
-/usr/include/wchar.h:
-
-/usr/include/c++/13/bits/invoke.h:
-
-/home/asafox/DB_exp/rmdb/src/system/sm_defs.h:
-
-/usr/include/x86_64-linux-gnu/bits/cpu-set.h:
-
-/usr/include/x86_64-linux-gnu/asm/posix_types_64.h:
+/usr/include/c++/13/algorithm:
 
 /home/asafox/DB_exp/rmdb/src/index/ix_scan.h:
 
@@ -619,8 +604,6 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: /home/asafox/DB_exp/rmdb/src
 /usr/include/c++/13/atomic:
 
 /home/asafox/DB_exp/rmdb/src/index/ix_manager.h:
-
-/usr/include/c++/13/bits/hash_bytes.h:
 
 /usr/include/asm-generic/int-ll64.h:
 
@@ -688,17 +671,9 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: /home/asafox/DB_exp/rmdb/src
 
 /home/asafox/DB_exp/rmdb/src/record/rm_scan.h:
 
-/usr/include/c++/13/bits/shared_ptr_atomic.h:
+/usr/include/x86_64-linux-gnu/bits/confname.h:
 
-/usr/include/c++/13/bits/unordered_map.h:
-
-/home/asafox/DB_exp/rmdb/src/record/bitmap.h:
-
-/home/asafox/DB_exp/rmdb/src/optimizer/planner.h:
-
-/usr/include/c++/13/bits/cpp_type_traits.h:
-
-/usr/include/c++/13/cassert:
+/usr/include/c++/13/bits/locale_facets_nonio.h:
 
 /home/asafox/DB_exp/rmdb/src/optimizer/plan.h:
 
@@ -720,9 +695,9 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: /home/asafox/DB_exp/rmdb/src
 
 /home/asafox/DB_exp/rmdb/src/defs.h:
 
-/home/asafox/DB_exp/rmdb/src/transaction/transaction.h:
+/usr/include/c++/13/bits/hash_bytes.h:
 
-/home/asafox/DB_exp/rmdb/src/execution/execution_defs.h:
+/home/asafox/DB_exp/rmdb/src/execution/index_changes.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/__sigset_t.h:
 
@@ -740,13 +715,11 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: /home/asafox/DB_exp/rmdb/src
 
 /home/asafox/DB_exp/rmdb/src/parser/ast.h:
 
-/usr/include/c++/13/bits/stl_list.h:
-
-/usr/include/c++/13/bits/erase_if.h:
-
-/home/asafox/DB_exp/rmdb/src/common/config.h:
-
 /usr/include/alloca.h:
+
+/home/asafox/DB_exp/rmdb/src/transaction/transaction.h:
+
+/home/asafox/DB_exp/rmdb/src/execution/execution_defs.h:
 
 /home/asafox/DB_exp/rmdb/src/execution/execution_manager.h:
 
@@ -760,10 +733,6 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: /home/asafox/DB_exp/rmdb/src
 
 /usr/include/asm-generic/errno.h:
 
-/usr/include/asm-generic/errno-base.h:
-
-/usr/include/c++/13/bits/stl_iterator_base_funcs.h:
-
 /usr/include/c++/13/bits/memoryfwd.h:
 
 /usr/include/x86_64-linux-gnu/bits/setjmp.h:
@@ -773,6 +742,46 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: /home/asafox/DB_exp/rmdb/src
 /usr/include/time.h:
 
 /home/asafox/DB_exp/rmdb/src/execution/executor_abstract.h:
+
+/usr/include/c++/13/bits/shared_ptr_atomic.h:
+
+/usr/include/c++/13/bits/stl_list.h:
+
+/home/asafox/DB_exp/rmdb/src/common/config.h:
+
+/usr/include/c++/13/bits/erase_if.h:
+
+/home/asafox/DB_exp/rmdb/src/optimizer/planner.h:
+
+/usr/include/c++/13/bits/cpp_type_traits.h:
+
+/usr/include/c++/13/cassert:
+
+/usr/include/c++/13/bits/unordered_map.h:
+
+/home/asafox/DB_exp/rmdb/src/record/bitmap.h:
+
+/usr/include/c++/13/streambuf:
+
+/usr/include/c++/13/bits/memory_resource.h:
+
+/usr/include/c++/13/bits/this_thread_sleep.h:
+
+/usr/include/c++/13/bits/shared_ptr_base.h:
+
+/usr/include/wchar.h:
+
+/usr/include/c++/13/bits/invoke.h:
+
+/home/asafox/DB_exp/rmdb/src/system/sm_defs.h:
+
+/usr/include/c++/13/bits/stl_iterator_base_funcs.h:
+
+/usr/include/asm-generic/errno-base.h:
+
+/usr/include/x86_64-linux-gnu/bits/cpu-set.h:
+
+/usr/include/x86_64-linux-gnu/asm/posix_types_64.h:
 
 /usr/include/c++/13/bits/predefined_ops.h:
 
@@ -850,8 +859,6 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: /home/asafox/DB_exp/rmdb/src
 
 /home/asafox/DB_exp/rmdb/src/system/sm_meta.h:
 
-/usr/include/c++/13/algorithm:
-
 /usr/include/x86_64-linux-gnu/bits/types/sigset_t.h:
 
 /usr/include/asm-generic/types.h:
@@ -917,10 +924,6 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: /home/asafox/DB_exp/rmdb/src
 /usr/include/c++/13/bits/streambuf_iterator.h:
 
 /usr/include/c++/13/ostream:
-
-/usr/include/c++/13/bits/locale_facets_nonio.h:
-
-/usr/include/x86_64-linux-gnu/bits/confname.h:
 
 /usr/include/c++/13/bits/stringfwd.h:
 

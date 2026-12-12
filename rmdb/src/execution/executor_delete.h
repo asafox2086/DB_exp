@@ -12,7 +12,7 @@ See the Mulan PSL v2 for more details. */
 #include "execution_defs.h"
 #include "execution_manager.h"
 #include "executor_abstract.h"
-#include "index/ix.h"
+#include "index_changes.h"
 #include "system/sm.h"
 
 class DeleteExecutor : public AbstractExecutor {
@@ -37,8 +37,19 @@ class DeleteExecutor : public AbstractExecutor {
     }
 
     std::unique_ptr<RmRecord> Next() override {
-        for(const auto &rid:rids_){
-            fh_->delete_record(rid,context_);
+        for (const Rid &rid : rids_) {
+            IndexChanges indexes(context_);
+            if (!tab_.indexes.empty()) {
+                auto record = fh_->get_record(rid, context_);
+                indexes.stage(*sm_manager_, tab_, rid, record->data, nullptr);
+                indexes.apply();
+            }
+            try {
+                fh_->delete_record(rid, context_);
+            } catch (...) {
+                indexes.undo();
+                throw;
+            }
         }
         return nullptr;
     }

@@ -11,7 +11,7 @@ See the Mulan PSL v2 for more details. */
 #include <netinet/in.h>
 #include <readline/history.h>
 #include <readline/readline.h>
-#include <setjmp.h>
+#include <poll.h>
 #include <signal.h>
 #include <unistd.h>
 #include <atomic>
@@ -27,7 +27,7 @@ See the Mulan PSL v2 for more details. */
 #define SOCK_PORT 8765
 #define MAX_CONN_LIMIT 8
 
-static bool should_exit = false;
+static volatile sig_atomic_t should_exit = 0;
 
 // 构建全局所需的管理器对象
 auto disk_manager = std::make_unique<DiskManager>();
@@ -44,15 +44,11 @@ auto planner = std::make_unique<Planner>(sm_manager.get());
 auto optimizer = std::make_unique<Optimizer>(sm_manager.get(), planner.get());
 auto portal = std::make_unique<Portal>(sm_manager.get());
 auto analyze = std::make_unique<Analyze>(sm_manager.get());
-pthread_mutex_t *buffer_mutex;
-pthread_mutex_t *sockfd_mutex;
+// Keep a statement's row selection, uniqueness checks and index updates together.
+static std::mutex statement_mutex;
 
-static jmp_buf jmpbuf;
-void sigint_handler(int signo) {
-    should_exit = true;
-    log_manager->flush_log_to_disk();
-    std::cout << "The Server receive Crtl+C, will been closed\n";
-    longjmp(jmpbuf, 1);
+void sigint_handler(int) {
+    should_exit = 1;
 }
 
 // 判断当前正在执行的是显式事务还是单条SQL语句的事务，并更新事务ID
@@ -67,14 +63,14 @@ void SetTransaction(txn_id_t *txn_id, Context *context) {
 }
 
 void *client_handler(void *sock_fd) {
-    int fd = *((int *)sock_fd);
-    pthread_mutex_unlock(sockfd_mutex);
+    int fd = *static_cast<int *>(sock_fd);
+    delete static_cast<int *>(sock_fd);
 
     int i_recvBytes;
     // 接收客户端发送的请求
     char data_recv[BUFFER_LENGTH];
     // 需要返回给客户端的结果
-    char *data_send = new char[BUFFER_LENGTH];
+    char data_send[BUFFER_LENGTH];
     // 需要返回给客户端的结果的长度
     int offset = 0;
     // 记录客户端当前正在执行的事务ID
@@ -115,21 +111,18 @@ void *client_handler(void *sock_fd) {
         offset = 0;
 
         // 开启事务，初始化系统所需的上下文信息（包括事务对象指针、锁管理器指针、日志管理器指针、存放结果的buffer、记录结果长度的变量）
-        Context *context = new Context(lock_manager.get(), log_manager.get(), nullptr, data_send, &offset);
+        Context request_context(lock_manager.get(), log_manager.get(), nullptr, data_send, &offset);
+        Context *context = &request_context;
+        std::unique_lock<std::mutex> statement_lock(statement_mutex);
+        if (should_exit) break;
         SetTransaction(&txn_id, context);
 
-        // 用于判断是否已经调用了yy_delete_buffer来删除buf
-        bool finish_analyze = false;
-        pthread_mutex_lock(buffer_mutex);
         YY_BUFFER_STATE buf = yy_scan_string(data_recv);
         if (yyparse() == 0) {
             if (ast::parse_tree != nullptr) {
                 try {
                     // analyze and rewrite
                     std::shared_ptr<Query> query = analyze->do_analyze(ast::parse_tree);
-                    yy_delete_buffer(buf);
-                    finish_analyze = true;
-                    pthread_mutex_unlock(buffer_mutex);
                     // 优化器
                     std::shared_ptr<Plan> plan = optimizer->plan_query(query, context);
                     // portal
@@ -167,21 +160,19 @@ void *client_handler(void *sock_fd) {
                     outfile.close();
                 }
             }
+        } else {
+            std::ofstream("output.txt", std::ios::app) << "failure\n";
+            std::strcpy(data_send, "failure\n");
+            offset = std::strlen(data_send);
         }
-        if(finish_analyze == false) {
-            yy_delete_buffer(buf);
-            pthread_mutex_unlock(buffer_mutex);
-        }
-        // future TODO: 格式化 sql_handler.result, 传给客户端
-        // send result with fixed format, use protobuf in the future
-        if (write(fd, data_send, offset + 1) == -1) {
-            break;
-        }
+        yy_delete_buffer(buf);
         // 如果是单挑语句，需要按照一个完整的事务来执行，所以执行完当前语句后，自动提交事务
         if(context->txn_->get_txn_mode() == false)
         {
             txn_manager->commit(context->txn_, context->log_mgr_);
         }
+        statement_lock.unlock();
+        if (send(fd, data_send, offset + 1, MSG_NOSIGNAL) == -1) break;
     }
 
     // Clear
@@ -191,12 +182,6 @@ void *client_handler(void *sock_fd) {
 }
 
 void start_server() {
-    // init mutex
-    buffer_mutex = (pthread_mutex_t *)malloc(sizeof(pthread_mutex_t));
-    sockfd_mutex = (pthread_mutex_t *)malloc(sizeof(pthread_mutex_t));
-    pthread_mutex_init(buffer_mutex, nullptr);
-    pthread_mutex_init(sockfd_mutex, nullptr);
-
     int sockfd_server;
     int fd_temp;
     struct sockaddr_in s_addr_in {};
@@ -225,18 +210,14 @@ void start_server() {
     }
 
     while (!should_exit) {
-        std::cout << "Waiting for new connection..." << std::endl;
         pthread_t thread_id;
         struct sockaddr_in s_addr_client {};
         int client_length = sizeof(s_addr_client);
 
-        if (setjmp(jmpbuf)) {
-            std::cout << "Break from Server Listen Loop\n";
-            break;
-        }
-
-        // Block here. Until server accepts a new connection.
-        pthread_mutex_lock(sockfd_mutex);
+        // SIGINT can arrive on a client thread. Poll periodically so the listener
+        // can finish the current statement before closing the table and index files.
+        pollfd listener{sockfd_server, POLLIN, 0};
+        if (poll(&listener, 1, 200) <= 0 || should_exit) continue;
         int sockfd = accept(sockfd_server, (struct sockaddr *)(&s_addr_client), (socklen_t *)(&client_length));
         if (sockfd == -1) {
             std::cout << "Accept error!" << std::endl;
@@ -244,18 +225,21 @@ void start_server() {
         }
         
         // 和客户端建立连接，并开启一个线程负责处理客户端请求
-        if (pthread_create(&thread_id, nullptr, &client_handler, (void *)(&sockfd)) != 0) {
+        int *client_fd = new int(sockfd);
+        if (pthread_create(&thread_id, nullptr, &client_handler, client_fd) != 0) {
+            delete client_fd;
+            close(sockfd);
             std::cout << "Create thread fail!" << std::endl;
             break;  // break while loop
         }
-
+        pthread_detach(thread_id);
     }
 
     // Clear
     std::cout << " Try to close all client-connection.\n";
-    int ret = shutdown(sockfd_server, SHUT_WR);  // shut down the all or part of a full-duplex connection.
-    if(ret == -1) { printf("%s\n", strerror(errno)); }
-//    assert(ret != -1);
+    close(sockfd_server);
+    log_manager->flush_log_to_disk();
+    std::scoped_lock lock{statement_mutex};
     sm_manager->close_db();
     std::cout << " DB has been closed.\n";
     std::cout << "Server shuts down." << std::endl;

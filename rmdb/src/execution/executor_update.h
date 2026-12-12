@@ -12,7 +12,7 @@ See the Mulan PSL v2 for more details. */
 #include "execution_defs.h"
 #include "execution_manager.h"
 #include "executor_abstract.h"
-#include "index/ix.h"
+#include "index_changes.h"
 #include "system/sm.h"
 
 class UpdateExecutor : public AbstractExecutor {
@@ -38,13 +38,39 @@ class UpdateExecutor : public AbstractExecutor {
         context_ = context;
     }
     std::unique_ptr<RmRecord> Next() override {
-        for(const auto &rid:rids_){
-            auto rec=fh_->get_record(rid,context_);
-            for(const auto &clause:set_clauses_){
-                auto col=tab_.get_col(clause.lhs.col_name);
-                memcpy(rec->data+col->offset,clause.rhs.raw->data,col->len);
+        struct RowChange {
+            Rid rid;
+            std::unique_ptr<RmRecord> before;
+            std::unique_ptr<RmRecord> after;
+        };
+        std::vector<RowChange> rows;
+        rows.reserve(rids_.size());
+        IndexChanges indexes(context_);
+        for (const Rid &rid : rids_) {
+            auto before = fh_->get_record(rid, context_);
+            auto after = std::make_unique<RmRecord>(*before);
+            for (const auto &clause : set_clauses_) {
+                auto col = tab_.get_col(clause.lhs.col_name);
+                std::memcpy(after->data + col->offset, clause.rhs.raw->data, col->len);
             }
-            fh_->update_record(rid,rec->data,context_);
+            indexes.stage(*sm_manager_, tab_, rid, before->data, after->data);
+            rows.push_back({rid, std::move(before), std::move(after)});
+        }
+
+        indexes.apply();
+        size_t written = 0;
+        try {
+            for (const auto &row : rows) {
+                fh_->update_record(row.rid, row.after->data, context_);
+                ++written;
+            }
+        } catch (...) {
+            while (written > 0) {
+                const auto &row = rows[--written];
+                fh_->update_record(row.rid, row.before->data, context_);
+            }
+            indexes.undo();
+            throw;
         }
         return nullptr;
     }

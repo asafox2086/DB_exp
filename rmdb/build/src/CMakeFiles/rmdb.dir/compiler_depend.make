@@ -20,6 +20,7 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: /home/asafox/DB_exp/rmdb/src/rmdb.cpp \
   /home/asafox/DB_exp/rmdb/src/execution/executor_projection.h \
   /home/asafox/DB_exp/rmdb/src/execution/executor_seq_scan.h \
   /home/asafox/DB_exp/rmdb/src/execution/executor_update.h \
+  /home/asafox/DB_exp/rmdb/src/execution/index_changes.h \
   /home/asafox/DB_exp/rmdb/src/index/ix.h \
   /home/asafox/DB_exp/rmdb/src/index/ix_defs.h \
   /home/asafox/DB_exp/rmdb/src/index/ix_index_handle.h \
@@ -572,6 +573,8 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: /home/asafox/DB_exp/rmdb/src/rmdb.cpp \
 
 /usr/include/x86_64-linux-gnu/asm/errno.h:
 
+/usr/include/x86_64-linux-gnu/asm/bitsperlong.h:
+
 /usr/include/x86_64-linux-gnu/bits/floatn-common.h:
 
 /usr/include/c++/13/bits/requires_hosted.h:
@@ -676,11 +679,7 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: /home/asafox/DB_exp/rmdb/src/rmdb.cpp \
 
 /usr/include/stdc-predef.h:
 
-/usr/include/x86_64-linux-gnu/bits/types/error_t.h:
-
-/usr/include/c++/13/bits/hashtable.h:
-
-/home/asafox/DB_exp/rmdb/src/parser/ast_printer.h:
+/usr/include/asm-generic/int-ll64.h:
 
 /home/asafox/DB_exp/rmdb/src/index/ix_scan.h:
 
@@ -695,8 +694,6 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: /home/asafox/DB_exp/rmdb/src/rmdb.cpp \
 /usr/include/c++/13/atomic:
 
 /home/asafox/DB_exp/rmdb/src/index/ix_manager.h:
-
-/usr/include/c++/13/bits/hash_bytes.h:
 
 /usr/include/readline/readline.h:
 
@@ -782,9 +779,9 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: /home/asafox/DB_exp/rmdb/src/rmdb.cpp \
 
 /home/asafox/DB_exp/rmdb/src/record/rm_scan.h:
 
-/home/asafox/DB_exp/rmdb/src/transaction/transaction.h:
+/usr/include/c++/13/bits/hash_bytes.h:
 
-/home/asafox/DB_exp/rmdb/src/execution/execution_defs.h:
+/home/asafox/DB_exp/rmdb/src/execution/index_changes.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/__sigset_t.h:
 
@@ -812,6 +809,10 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: /home/asafox/DB_exp/rmdb/src/rmdb.cpp \
 
 /usr/include/alloca.h:
 
+/home/asafox/DB_exp/rmdb/src/transaction/transaction.h:
+
+/home/asafox/DB_exp/rmdb/src/execution/execution_defs.h:
+
 /home/asafox/DB_exp/rmdb/src/execution/execution_manager.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/struct_sched_param.h:
@@ -834,13 +835,17 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: /home/asafox/DB_exp/rmdb/src/rmdb.cpp \
 
 /home/asafox/DB_exp/rmdb/src/execution/executor_abstract.h:
 
+/usr/include/x86_64-linux-gnu/bits/types/error_t.h:
+
+/usr/include/c++/13/bits/hashtable.h:
+
+/home/asafox/DB_exp/rmdb/src/parser/ast_printer.h:
+
 /usr/include/x86_64-linux-gnu/bits/thread-shared-types.h:
 
 /usr/include/c++/13/bits/string_view.tcc:
 
 /home/asafox/DB_exp/rmdb/src/parser/parser.h:
-
-/usr/include/asm-generic/int-ll64.h:
 
 /usr/include/c++/13/bits/ostream.tcc:
 
@@ -890,10 +895,6 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: /home/asafox/DB_exp/rmdb/src/rmdb.cpp \
 
 /usr/include/c++/13/bits/this_thread_sleep.h:
 
-/usr/include/c++/13/bits/shared_ptr_base.h:
-
-/usr/include/wchar.h:
-
 /usr/include/c++/13/bits/invoke.h:
 
 /usr/include/x86_64-linux-gnu/bits/socket.h:
@@ -928,9 +929,9 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: /home/asafox/DB_exp/rmdb/src/rmdb.cpp \
 
 /home/asafox/DB_exp/rmdb/src/storage/page.h:
 
-/home/asafox/DB_exp/rmdb/src/record/rm_manager.h:
-
 /usr/include/c++/13/thread:
+
+/home/asafox/DB_exp/rmdb/src/record/rm_manager.h:
 
 /home/asafox/DB_exp/rmdb/src/system/sm_manager.h:
 
@@ -947,6 +948,10 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: /home/asafox/DB_exp/rmdb/src/rmdb.cpp \
 /usr/include/x86_64-linux-gnu/bits/types/struct_tm.h:
 
 /usr/include/c++/13/ext/atomicity.h:
+
+/usr/include/wchar.h:
+
+/usr/include/c++/13/bits/shared_ptr_base.h:
 
 /usr/include/c++/13/bits/std_mutex.h:
 
@@ -1051,8 +1056,6 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: /home/asafox/DB_exp/rmdb/src/rmdb.cpp \
 /usr/include/c++/13/ext/aligned_buffer.h:
 
 /usr/include/locale.h:
-
-/usr/include/x86_64-linux-gnu/asm/bitsperlong.h:
 
 /usr/include/c++/13/new:
 

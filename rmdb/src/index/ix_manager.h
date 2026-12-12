@@ -22,26 +22,32 @@ class IxManager {
     DiskManager *disk_manager_;
     BufferPoolManager *buffer_pool_manager_;
 
+    // 下划线用来分隔表名和列名。名字本身的下划线要转义，
+    // 否则 (a_b) 和 (a,b) 会对应同一个文件。
+    static std::string filename_part(const std::string &name) {
+        std::string encoded;
+        for (char c : name) {
+            if (c == '_') encoded += "%5F";
+            else if (c == '%') encoded += "%25";
+            else encoded += c;
+        }
+        return encoded;
+    }
+
    public:
     IxManager(DiskManager *disk_manager, BufferPoolManager *buffer_pool_manager)
         : disk_manager_(disk_manager), buffer_pool_manager_(buffer_pool_manager) {}
 
     std::string get_index_name(const std::string &filename, const std::vector<std::string>& index_cols) {
-        std::string index_name = filename;
-        for(size_t i = 0; i < index_cols.size(); ++i) 
-            index_name += "_" + index_cols[i];
-        index_name += ".idx";
-
-        return index_name;
+        std::string name = filename_part(filename);
+        for (const auto &col : index_cols) name += "_" + filename_part(col);
+        return name + ".idx";
     }
 
     std::string get_index_name(const std::string &filename, const std::vector<ColMeta>& index_cols) {
-        std::string index_name = filename;
-        for(size_t i = 0; i < index_cols.size(); ++i) 
-            index_name += "_" + index_cols[i].name;
-        index_name += ".idx";
-
-        return index_name;
+        std::vector<std::string> names;
+        for (const auto &col : index_cols) names.push_back(col.name);
+        return get_index_name(filename, names);
     }
 
     bool exists(const std::string &filename, const std::vector<ColMeta>& index_cols) {
@@ -56,11 +62,6 @@ class IxManager {
 
     void create_index(const std::string &filename, const std::vector<ColMeta>& index_cols) {
         std::string ix_name = get_index_name(filename, index_cols);
-        // Create index file
-        disk_manager_->create_file(ix_name);
-        // Open index file
-        int fd = disk_manager_->open_file(ix_name);
-
         // Create file header and write to file
         // Theoretically we have: |page_hdr| + (|attr| + |rid|) * n <= PAGE_SIZE
         // but we reserve one slot for convenient inserting and deleting, i.e.
@@ -79,22 +80,24 @@ class IxManager {
         assert(btree_order > 2);
 
         // Create file header and write to file
-        IxFileHdr* fhdr = new IxFileHdr(IX_NO_PAGE, IX_INIT_NUM_PAGES, IX_INIT_ROOT_PAGE,
-                                col_num, col_tot_len, btree_order, (btree_order + 1) * col_tot_len,
+        int key_bytes = (btree_order + 1) * col_tot_len;
+        int rid_offset = (key_bytes + alignof(Rid) - 1) / alignof(Rid) * alignof(Rid);
+        IxFileHdr fhdr(IX_NO_PAGE, IX_INIT_NUM_PAGES, IX_INIT_ROOT_PAGE,
+                                col_num, col_tot_len, btree_order, rid_offset,
                                 IX_INIT_ROOT_PAGE, IX_INIT_ROOT_PAGE);
         for(int i = 0; i < col_num; ++i) {
-            fhdr->col_types_.push_back(index_cols[i].type);
-            fhdr->col_lens_.push_back(index_cols[i].len);
+            fhdr.col_types_.push_back(index_cols[i].type);
+            fhdr.col_lens_.push_back(index_cols[i].len);
         }
-        fhdr->update_tot_len();
+        fhdr.update_tot_len();
         
-        char* data = new char[fhdr->tot_len_];
-        fhdr->serialize(data);
+        if (fhdr.tot_len_ > static_cast<int>(PAGE_SIZE)) throw InvalidColLengthError(col_tot_len);
+        disk_manager_->create_file(ix_name);
+        int fd = disk_manager_->open_file(ix_name);
+        alignas(IxPageHdr) char page_buf[PAGE_SIZE];
+        fhdr.serialize(page_buf);
+        disk_manager_->write_page(fd, IX_FILE_HDR_PAGE, page_buf, fhdr.tot_len_);
 
-        disk_manager_->write_page(fd, IX_FILE_HDR_PAGE, data, fhdr->tot_len_);
-
-        char page_buf[PAGE_SIZE];  // 在内存中初始化page_buf中的内容，然后将其写入磁盘
-        memset(page_buf, 0, PAGE_SIZE);
         // 注意leaf header页号为1，也标记为叶子结点，其前一个/后一个叶子均指向root node
         // Create leaf list header page and write to file
         {
@@ -127,8 +130,6 @@ class IxManager {
             disk_manager_->write_page(fd, IX_INIT_ROOT_PAGE, page_buf, PAGE_SIZE);
         }
 
-        disk_manager_->set_fd2pageno(fd, IX_INIT_NUM_PAGES - 1);  // DEBUG
-
         // Close index file
         disk_manager_->close_file(fd);
     }
@@ -157,11 +158,11 @@ class IxManager {
     }
 
     void close_index(const IxIndexHandle *ih) {
-        char* data = new char[ih->file_hdr_->tot_len_];
-        ih->file_hdr_->serialize(data);
-        disk_manager_->write_page(ih->fd_, IX_FILE_HDR_PAGE, data, ih->file_hdr_->tot_len_);
+        std::vector<char> data(ih->file_hdr_->tot_len_);
+        ih->file_hdr_->serialize(data.data());
+        disk_manager_->write_page(ih->fd_, IX_FILE_HDR_PAGE, data.data(), ih->file_hdr_->tot_len_);
         // 缓冲区的所有页刷到磁盘，注意这句话必须写在close_file前面
-        buffer_pool_manager_->flush_all_pages(ih->fd_);
+        buffer_pool_manager_->flush_and_evict_pages(ih->fd_);
         disk_manager_->close_file(ih->fd_);
     }
 };

@@ -75,6 +75,11 @@ single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."
 "UPDATE" { return UPDATE; }
 "SET" { return SET; }
 "SELECT" { return SELECT; }
+"SUM"   { return AGG_SUM; }
+"MAX"   { return AGG_MAX; }
+"MIN"   { return AGG_MIN; }
+"COUNT" { return AGG_COUNT; }
+"AS"    { return AS; }
 "INT" { return INT; }
 "BIGINT" {return BIGINT;}
 "DATETIME" {return DATETIME;}

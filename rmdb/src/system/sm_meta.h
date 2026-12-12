@@ -12,6 +12,7 @@ See the Mulan PSL v2 for more details. */
 
 #include <algorithm>
 #include <iostream>
+#include <cstring>
 #include <map>
 #include <string>
 #include <vector>
@@ -46,6 +47,16 @@ struct IndexMeta {
     int col_num;                    // 索引字段数量
     std::vector<ColMeta> cols;      // 索引包含的字段
 
+    std::vector<char> make_key(const char *record) const {
+        std::vector<char> key(col_tot_len);
+        int offset = 0;
+        for (const auto &col : cols) {
+            std::memcpy(key.data() + offset, record + col.offset, col.len);
+            offset += col.len;
+        }
+        return key;
+    }
+
     friend std::ostream &operator<<(std::ostream &os, const IndexMeta &index) {
         os << index.tab_name << " " << index.col_tot_len << " " << index.col_num;
         for(auto& col: index.cols) {
@@ -70,13 +81,6 @@ struct TabMeta {
     std::string name;                   // 表名称
     std::vector<ColMeta> cols;          // 表包含的字段
     std::vector<IndexMeta> indexes;     // 表上建立的索引
-
-    TabMeta(){}
-
-    TabMeta(const TabMeta &other) {
-        name = other.name;
-        for(auto col : other.cols) cols.push_back(col);
-    }
 
     /* 判断当前表中是否存在名为col_name的字段 */
     bool is_col(const std::string &col_name) const {

@@ -13,6 +13,7 @@ See the Mulan PSL v2 for more details. */
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <cstdio>
 #include <fstream>
 
 #include "index/ix.h"
@@ -95,6 +96,20 @@ void SmManager::open_db(const std::string& db_name) {
     for(const auto& entry : db_.tabs_){
         const std::string& tab_name=entry.first;
         fhs_.emplace(tab_name,rm_manager_->open_file(tab_name));
+        for (const auto &index : entry.second.indexes) {
+            auto name = ix_manager_->get_index_name(tab_name, index.cols);
+            if (!disk_manager_->is_file(name)) {
+                // 旧版用未转义的列名拼接文件名，根据已存的元数据迁移。
+                std::string old_name = tab_name;
+                for (const auto &col : index.cols) old_name += "_" + col.name;
+                old_name += ".idx";
+                if (old_name != name && disk_manager_->is_file(old_name) &&
+                    std::rename(old_name.c_str(), name.c_str()) != 0) {
+                    throw UnixError();
+                }
+            }
+            ihs_.emplace(name, ix_manager_->open_index(tab_name, index.cols));
+        }
     }
     return;
 }
@@ -113,6 +128,10 @@ void SmManager::flush_meta() {
  */
 void SmManager::close_db() {
     flush_meta();
+    for (auto &entry : ihs_) {
+        ix_manager_->close_index(entry.second.get());
+    }
+    ihs_.clear();
     for(auto& entry:fhs_){
         rm_manager_->close_file(entry.second.get());
     }
@@ -206,7 +225,10 @@ void SmManager::create_table(const std::string& tab_name, const std::vector<ColD
  * @param {Context*} context
  */
 void SmManager::drop_table(const std::string& tab_name, Context* context) {
-    if(!db_.is_table(tab_name)) throw TableNotFoundError(tab_name);
+    auto &tab = db_.get_table(tab_name);
+    while (!tab.indexes.empty()) {
+        drop_index(tab_name, tab.indexes.back().cols, context);
+    }
     rm_manager_->close_file(fhs_.at(tab_name).get());
     fhs_.erase(tab_name);
     rm_manager_->destroy_file(tab_name);
@@ -223,7 +245,40 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
  * @param {Context*} context
  */
 void SmManager::create_index(const std::string& tab_name, const std::vector<std::string>& col_names, Context* context) {
-    
+    auto &tab = db_.get_table(tab_name);
+    if (tab.is_index(col_names)) throw IndexExistsError(tab_name, col_names);
+
+    IndexMeta index{tab_name, 0, static_cast<int>(col_names.size()), {}};
+    for (const auto &name : col_names) {
+        auto col = tab.get_col(name);
+        for (const auto &previous : index.cols) {
+            if (previous.name == name) throw RMDBError("Duplicate column in index: " + name);
+        }
+        index.cols.push_back(*col);
+        index.col_tot_len += col->len;
+    }
+
+    auto &table_file = fhs_.at(tab_name);
+    auto filename = ix_manager_->get_index_name(tab_name, index.cols);
+    ix_manager_->create_index(tab_name, index.cols);
+    std::unique_ptr<IxIndexHandle> handle;
+    try {
+        handle = ix_manager_->open_index(tab_name, index.cols);
+        for (RmScan scan(table_file.get()); !scan.is_end(); scan.next()) {
+            auto record = table_file->get_record(scan.rid(), context);
+            auto key = index.make_key(record->data);
+            handle->insert_entry(key.data(), scan.rid(), context ? context->txn_ : nullptr);
+        }
+    } catch (...) {
+        // 已有记录的键重复时，让本次建索引完整撤销。
+        if (handle) ix_manager_->close_index(handle.get());
+        ix_manager_->destroy_index(tab_name, index.cols);
+        throw;
+    }
+    ihs_.emplace(filename, std::move(handle));
+    tab.indexes.push_back(std::move(index));
+    for (const auto &name : col_names) tab.get_col(name)->index = true;
+    flush_meta();
 }
 
 /**
@@ -233,7 +288,19 @@ void SmManager::create_index(const std::string& tab_name, const std::vector<std:
  * @param {Context*} context
  */
 void SmManager::drop_index(const std::string& tab_name, const std::vector<std::string>& col_names, Context* context) {
-    
+    auto &tab = db_.get_table(tab_name);
+    auto index = tab.get_index_meta(col_names);
+    auto filename = ix_manager_->get_index_name(tab_name, col_names);
+    ix_manager_->close_index(ihs_.at(filename).get());
+    ihs_.erase(filename);
+    ix_manager_->destroy_index(tab_name, col_names);
+    tab.indexes.erase(index);
+
+    for (const auto &name : col_names) tab.get_col(name)->index = false;
+    for (const auto &remaining : tab.indexes) {
+        for (const auto &col : remaining.cols) tab.get_col(col.name)->index = true;
+    }
+    flush_meta();
 }
 
 /**
@@ -243,5 +310,23 @@ void SmManager::drop_index(const std::string& tab_name, const std::vector<std::s
  * @param {Context*} context
  */
 void SmManager::drop_index(const std::string& tab_name, const std::vector<ColMeta>& cols, Context* context) {
-    
+    std::vector<std::string> names;
+    for (const auto &col : cols) names.push_back(col.name);
+    drop_index(tab_name, names, context);
+}
+
+void SmManager::show_index(const std::string& tab_name, Context* context) {
+    const auto &tab = db_.get_table(tab_name);
+    std::ofstream output("output.txt", std::ios::app);
+    RecordPrinter printer(3);
+    for (const auto &index : tab.indexes) {
+        std::string columns = "(";
+        for (size_t i = 0; i < index.cols.size(); ++i) {
+            if (i > 0) columns += ",";
+            columns += index.cols[i].name;
+        }
+        columns += ")";
+        output << "| " << tab_name << " | unique | " << columns << " |\n";
+        printer.print_record({tab_name, "unique", columns}, context);
+    }
 }

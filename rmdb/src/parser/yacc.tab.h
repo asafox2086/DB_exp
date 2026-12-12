@@ -91,11 +91,16 @@ extern int yydebug;
     T_EOF = 292,                   /* T_EOF  */
     BIGINT = 293,                  /* BIGINT  */
     DATETIME = 294,                /* DATETIME  */
-    IDENTIFIER = 295,              /* IDENTIFIER  */
-    VALUE_STRING = 296,            /* VALUE_STRING  */
-    VALUE_BIGINT = 297,            /* VALUE_BIGINT  */
-    VALUE_INT = 298,               /* VALUE_INT  */
-    VALUE_FLOAT = 299              /* VALUE_FLOAT  */
+    AGG_SUM = 295,                 /* AGG_SUM  */
+    AGG_MAX = 296,                 /* AGG_MAX  */
+    AGG_MIN = 297,                 /* AGG_MIN  */
+    AGG_COUNT = 298,               /* AGG_COUNT  */
+    AS = 299,                      /* AS  */
+    IDENTIFIER = 300,              /* IDENTIFIER  */
+    VALUE_STRING = 301,            /* VALUE_STRING  */
+    VALUE_BIGINT = 302,            /* VALUE_BIGINT  */
+    VALUE_INT = 303,               /* VALUE_INT  */
+    VALUE_FLOAT = 304              /* VALUE_FLOAT  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif

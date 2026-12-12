@@ -277,11 +277,12 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: \
  /home/asafox/DB_exp/rmdb/src/transaction/transaction_manager.h \
  /home/asafox/DB_exp/rmdb/src/analyze/analyze.h \
  /home/asafox/DB_exp/rmdb/src/execution/executor_delete.h \
+ /home/asafox/DB_exp/rmdb/src/execution/index_changes.h \
  /home/asafox/DB_exp/rmdb/src/execution/executor_index_scan.h \
+ /home/asafox/DB_exp/rmdb/src/execution/executor_seq_scan.h \
  /home/asafox/DB_exp/rmdb/src/execution/executor_insert.h \
  /home/asafox/DB_exp/rmdb/src/execution/executor_nestedloop_join.h \
  /home/asafox/DB_exp/rmdb/src/execution/executor_projection.h \
- /home/asafox/DB_exp/rmdb/src/execution/executor_seq_scan.h \
  /home/asafox/DB_exp/rmdb/src/execution/executor_update.h \
  /home/asafox/DB_exp/rmdb/src/record_printer.h \
  /usr/include/c++/13/iomanip /usr/include/c++/13/locale \

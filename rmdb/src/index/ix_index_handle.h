@@ -10,6 +10,8 @@ See the Mulan PSL v2 for more details. */
 
 #pragma once
 
+#include <memory>
+
 #include "ix_defs.h"
 #include "transaction/transaction.h"
 
@@ -20,8 +22,10 @@ static const bool binary_search = false;
 inline int ix_compare(const char *a, const char *b, ColType type, int col_len) {
     switch (type) {
         case TYPE_INT: {
-            int ia = *(int *)a;
-            int ib = *(int *)b;
+            int ia;
+            std::memcpy(&ia, a, sizeof(ia));
+            int ib;
+            std::memcpy(&ib, b, sizeof(ib));
             return (ia < ib) ? -1 : ((ia > ib) ? 1 : 0);
         }
         case TYPE_DATETIME:
@@ -35,8 +39,10 @@ inline int ix_compare(const char *a, const char *b, ColType type, int col_len) {
         }
 
         case TYPE_FLOAT: {
-            float fa = *(float *)a;
-            float fb = *(float *)b;
+            float fa;
+            std::memcpy(&fa, a, sizeof(fa));
+            float fb;
+            std::memcpy(&fb, b, sizeof(fb));
             return (fa < fb) ? -1 : ((fa > fb) ? 1 : 0);
         }
         case TYPE_STRING:
@@ -46,14 +52,19 @@ inline int ix_compare(const char *a, const char *b, ColType type, int col_len) {
     }
 }
 
-inline int ix_compare(const char* a, const char* b, const std::vector<ColType>& col_types, const std::vector<int>& col_lens) {
+inline int ix_compare_prefix(const char *a, const char *b, const std::vector<ColType> &col_types,
+                             const std::vector<int> &col_lens, size_t count) {
     int offset = 0;
-    for(size_t i = 0; i < col_types.size(); ++i) {
+    for(size_t i = 0; i < count; ++i) {
         int res = ix_compare(a + offset, b + offset, col_types[i], col_lens[i]);
         if(res != 0) return res;
         offset += col_lens[i];
     }
     return 0;
+}
+
+inline int ix_compare(const char *a, const char *b, const std::vector<ColType> &col_types, const std::vector<int> &col_lens) {
+    return ix_compare_prefix(a, b, col_types, col_lens, col_types.size());
 }
 
 /* 管理B+树中的每个节点 */
@@ -67,6 +78,8 @@ class IxNodeHandle {
     IxPageHdr *page_hdr;            // page->data的第一部分，指针指向首地址，长度为sizeof(IxPageHdr)
     char *keys;                     // page->data的第二部分，指针指向首地址，长度为file_hdr->keys_size，每个key的长度为file_hdr->col_len
     Rid *rids;                      // page->data的第三部分，指针指向首地址
+
+    int bound_slot(const char *key, int column_count, bool strict, int first) const;
 
    public:
     IxNodeHandle() = default;
@@ -176,8 +189,8 @@ class IxIndexHandle {
     DiskManager *disk_manager_;
     BufferPoolManager *buffer_pool_manager_;
     int fd_;                                    // 存储B+树的文件
-    IxFileHdr* file_hdr_;                       // 存了root_page，但其初始化为2（第0页存FILE_HDR_PAGE，第1页存LEAF_HEADER_PAGE）
-    std::mutex root_latch_;
+    std::unique_ptr<IxFileHdr> file_hdr_;                       // 存了root_page，但其初始化为2（第0页存FILE_HDR_PAGE，第1页存LEAF_HEADER_PAGE）
+    mutable std::mutex root_latch_;
 
    public:
     IxIndexHandle(DiskManager *disk_manager, BufferPoolManager *buffer_pool_manager, int fd);
@@ -211,11 +224,16 @@ class IxIndexHandle {
 
     Iid upper_bound(const char *key);
 
+    // strict=false 找第一个前缀 >= key 的位置，true 找第一个前缀 > key 的位置。
+    Iid prefix_bound(const char *key, int column_count, bool strict);
+
     Iid leaf_end() const;
 
     Iid leaf_begin() const;
 
    private:
+    void finish_node(IxNodeHandle *node, bool remove);
+
     // 辅助函数
     void update_root_page_no(page_id_t root) { file_hdr_->root_page_ = root; }
 

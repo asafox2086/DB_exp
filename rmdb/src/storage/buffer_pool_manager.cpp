@@ -196,3 +196,22 @@ void BufferPoolManager::flush_all_pages(int fd) {
     }
     return ;
 }
+// 文件关闭后，操作系统可能把相同的 fd 分给另一棵索引树。
+void BufferPoolManager::flush_and_evict_pages(int fd) {
+    std::scoped_lock lock(latch_);
+    for (auto it = page_table_.begin(); it != page_table_.end();) {
+        if (it->first.fd != fd) {
+            ++it;
+            continue;
+        }
+        frame_id_t frame = it->second;
+        Page &page = pages_[frame];
+        if (page.pin_count_ != 0) throw InternalError("Closing a file with pinned pages");
+        if (page.is_dirty_) disk_manager_->write_page(fd, it->first.page_no, page.get_data(), PAGE_SIZE);
+        replacer_->pin(frame);
+        page.id_ = {};
+        page.is_dirty_ = false;
+        free_list_.push_back(frame);
+        it = page_table_.erase(it);
+    }
+}

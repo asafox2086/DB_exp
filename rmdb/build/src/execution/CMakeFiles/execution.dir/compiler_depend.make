@@ -17,6 +17,7 @@ src/execution/CMakeFiles/execution.dir/execution_manager.cpp.o: /home/asafox/DB_
   /home/asafox/DB_exp/rmdb/src/execution/executor_projection.h \
   /home/asafox/DB_exp/rmdb/src/execution/executor_seq_scan.h \
   /home/asafox/DB_exp/rmdb/src/execution/executor_update.h \
+  /home/asafox/DB_exp/rmdb/src/execution/index_changes.h \
   /home/asafox/DB_exp/rmdb/src/index/ix.h \
   /home/asafox/DB_exp/rmdb/src/index/ix_defs.h \
   /home/asafox/DB_exp/rmdb/src/index/ix_index_handle.h \
@@ -490,6 +491,8 @@ src/execution/CMakeFiles/execution.dir/execution_manager.cpp.o: /home/asafox/DB_
 
 /usr/include/x86_64-linux-gnu/bits/environments.h:
 
+/usr/include/x86_64-linux-gnu/bits/endian.h:
+
 /usr/include/x86_64-linux-gnu/bits/floatn-common.h:
 
 /usr/include/c++/13/bits/requires_hosted.h:
@@ -588,10 +591,6 @@ src/execution/CMakeFiles/execution.dir/execution_manager.cpp.o: /home/asafox/DB_
 
 /usr/include/c++/13/backward/binders.h:
 
-/usr/include/x86_64-linux-gnu/bits/statx.h:
-
-/usr/include/unistd.h:
-
 /usr/include/c++/13/bits/predefined_ops.h:
 
 /usr/include/x86_64-linux-gnu/bits/stdlib-float.h:
@@ -686,8 +685,6 @@ src/execution/CMakeFiles/execution.dir/execution_manager.cpp.o: /home/asafox/DB_
 
 /home/asafox/DB_exp/rmdb/src/index/ix_manager.h:
 
-/usr/include/c++/13/bits/hash_bytes.h:
-
 /usr/include/c++/13/atomic:
 
 /home/asafox/DB_exp/rmdb/src/system/sm.h:
@@ -700,9 +697,9 @@ src/execution/CMakeFiles/execution.dir/execution_manager.cpp.o: /home/asafox/DB_
 
 /home/asafox/DB_exp/rmdb/src/defs.h:
 
-/home/asafox/DB_exp/rmdb/src/transaction/transaction.h:
+/usr/include/c++/13/bits/hash_bytes.h:
 
-/home/asafox/DB_exp/rmdb/src/execution/execution_defs.h:
+/home/asafox/DB_exp/rmdb/src/execution/index_changes.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/__sigset_t.h:
 
@@ -727,6 +724,10 @@ src/execution/CMakeFiles/execution.dir/execution_manager.cpp.o: /home/asafox/DB_
 /home/asafox/DB_exp/rmdb/src/common/config.h:
 
 /usr/include/alloca.h:
+
+/home/asafox/DB_exp/rmdb/src/transaction/transaction.h:
+
+/home/asafox/DB_exp/rmdb/src/execution/execution_defs.h:
 
 /home/asafox/DB_exp/rmdb/src/execution/execution_manager.h:
 
@@ -790,6 +791,10 @@ src/execution/CMakeFiles/execution.dir/execution_manager.cpp.o: /home/asafox/DB_
 
 /home/asafox/DB_exp/rmdb/src/execution/executor_delete.h:
 
+/usr/include/x86_64-linux-gnu/bits/statx.h:
+
+/usr/include/unistd.h:
+
 /usr/include/c++/13/bits/stl_function.h:
 
 /usr/include/x86_64-linux-gnu/bits/pthreadtypes-arch.h:
@@ -819,8 +824,6 @@ src/execution/CMakeFiles/execution.dir/execution_manager.cpp.o: /home/asafox/DB_
 /home/asafox/DB_exp/rmdb/src/recovery/log_manager.h:
 
 /usr/include/c++/13/bits/deque.tcc:
-
-/usr/include/x86_64-linux-gnu/bits/endian.h:
 
 /usr/include/c++/13/bits/range_access.h:
 
@@ -854,9 +857,9 @@ src/execution/CMakeFiles/execution.dir/execution_manager.cpp.o: /home/asafox/DB_
 
 /usr/include/c++/13/ext/atomicity.h:
 
-/usr/include/assert.h:
-
 /usr/include/c++/13/backward/auto_ptr.h:
+
+/usr/include/assert.h:
 
 /usr/include/c++/13/bits/stl_algo.h:
 

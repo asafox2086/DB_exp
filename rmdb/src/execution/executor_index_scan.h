@@ -10,71 +10,80 @@ See the Mulan PSL v2 for more details. */
 
 #pragma once
 
-#include "execution_defs.h"
-#include "execution_manager.h"
-#include "executor_abstract.h"
-#include "index/ix.h"
-#include "system/sm.h"
+#include "executor_seq_scan.h"
 
-class IndexScanExecutor : public AbstractExecutor {
-   private:
-    std::string tab_name_;                      // 表名称
-    TabMeta tab_;                               // 表的元数据
-    std::vector<Condition> conds_;              // 扫描条件
-    RmFileHandle *fh_;                          // 表的数据文件句柄
-    std::vector<ColMeta> cols_;                 // 需要读取的字段
-    size_t len_;                                // 选取出来的一条记录的长度
-    std::vector<Condition> fed_conds_;          // 扫描条件，和conds_字段相同
+class IndexScanExecutor : public SeqScanExecutor {
+    IndexMeta index_;
+    IxIndexHandle *ih_;
 
-    std::vector<std::string> index_col_names_;  // index scan涉及到的索引包含的字段
-    IndexMeta index_meta_;                      // index scan涉及到的索引元数据
+    struct Limit {
+        const char *value = nullptr;
+        bool inclusive = true;
 
-    Rid rid_;
-    std::unique_ptr<RecScan> scan_;
-
-    SmManager *sm_manager_;
-
-   public:
-    IndexScanExecutor(SmManager *sm_manager, std::string tab_name, std::vector<Condition> conds, std::vector<std::string> index_col_names,
-                    Context *context) {
-        sm_manager_ = sm_manager;
-        context_ = context;
-        tab_name_ = std::move(tab_name);
-        tab_ = sm_manager_->db_.get_table(tab_name_);
-        conds_ = std::move(conds);
-        // index_no_ = index_no;
-        index_col_names_ = index_col_names; 
-        index_meta_ = *(tab_.get_index_meta(index_col_names_));
-        fh_ = sm_manager_->fhs_.at(tab_name_).get();
-        cols_ = tab_.cols;
-        len_ = cols_.back().offset + cols_.back().len;
-        std::map<CompOp, CompOp> swap_op = {
-            {OP_EQ, OP_EQ}, {OP_NE, OP_NE}, {OP_LT, OP_GT}, {OP_GT, OP_LT}, {OP_LE, OP_GE}, {OP_GE, OP_LE},
-        };
-
-        for (auto &cond : conds_) {
-            if (cond.lhs_col.tab_name != tab_name_) {
-                // lhs is on other table, now rhs must be on this table
-                assert(!cond.is_rhs_val && cond.rhs_col.tab_name == tab_name_);
-                // swap lhs and rhs
-                std::swap(cond.lhs_col, cond.rhs_col);
-                cond.op = swap_op.at(cond.op);
+        void tighten(const char *candidate, bool include, const ColMeta &col, bool lower) {
+            int cmp = value ? ix_compare(candidate, value, col.type, col.len) : 0;
+            if (value == nullptr || (lower ? cmp > 0 : cmp < 0)) {
+                value = candidate;
+                inclusive = include;
+            } else if (cmp == 0 && !include) {
+                inclusive = false;
             }
         }
-        fed_conds_ = conds_;
+    };
+
+    Iid endpoint(const std::vector<char> &prefix, int count, const Limit &limit, int col_len, bool lower) {
+        if (limit.value) {
+            std::vector<char> key = prefix;
+            key.insert(key.end(), limit.value, limit.value + col_len);
+            // 开区间的下界或闭区间的上界要跳过和 key 相等的所有项。
+            bool strict = lower ? !limit.inclusive : limit.inclusive;
+            return ih_->prefix_bound(key.data(), count + 1, strict);
+        }
+        if (count > 0) return ih_->prefix_bound(prefix.data(), count, !lower);
+        return lower ? ih_->leaf_begin() : ih_->leaf_end();
+    }
+
+   public:
+    IndexScanExecutor(SmManager *sm_manager, std::string tab_name, std::vector<Condition> conds,
+                      std::vector<std::string> index_cols, Context *context)
+        : SeqScanExecutor(sm_manager, std::move(tab_name), std::move(conds), context) {
+        index_ = *sm_manager->db_.get_table(tab_name_).get_index_meta(index_cols);
+        auto filename = sm_manager->get_ix_manager()->get_index_name(tab_name_, index_cols);
+        ih_ = sm_manager->ihs_.at(filename).get();
     }
 
     void beginTuple() override {
-        
+        std::vector<char> prefix;
+        int count = 0;
+        Limit lower, upper;
+        int col_len = 0;
+        for (const auto &col : index_.cols) {
+            lower = {};
+            upper = {};
+            col_len = col.len;
+            for (const auto &cond : conds_) {
+                if (!cond.is_rhs_val || cond.lhs_col.col_name != col.name || cond.lhs_col.tab_name != tab_name_) continue;
+                auto op = cond.op;
+                const char *value = cond.rhs_val.raw->data;
+                if (op == OP_EQ || op == OP_GE || op == OP_GT) lower.tighten(value, op != OP_GT, col, true);
+                if (op == OP_EQ || op == OP_LE || op == OP_LT) upper.tighten(value, op != OP_LT, col, false);
+            }
+            if (!lower.value || !upper.value) break;
+            int cmp = ix_compare(lower.value, upper.value, col.type, col.len);
+            if (cmp > 0 || (cmp == 0 && (!lower.inclusive || !upper.inclusive))) {
+                scan_.reset();
+                return;
+            }
+            if (cmp < 0) break;
+            // 两端相等且都包含端点，这一列是等值前缀的一部分。
+            prefix.insert(prefix.end(), lower.value, lower.value + col.len);
+            ++count;
+            lower = {};
+            upper = {};
+        }
+        Iid first = endpoint(prefix, count, lower, col_len, true);
+        Iid end = endpoint(prefix, count, upper, col_len, false);
+        scan_ = std::make_unique<IxScan>(ih_, first, end, sm_manager_->get_bpm());
+        seek_match();
     }
-
-    void nextTuple() override {
-        
-    }
-
-    std::unique_ptr<RmRecord> Next() override {
-        return nullptr;
-    }
-
-    Rid &rid() override { return rid_; }
 };

@@ -17,13 +17,12 @@ See the Mulan PSL v2 for more details. */
 #include "system/sm.h"
 
 class SeqScanExecutor : public AbstractExecutor {
-   private:
+   protected:
     std::string tab_name_;              // 表的名称
     std::vector<Condition> conds_;      // scan的条件
     RmFileHandle *fh_;                  // 表的数据文件句柄
     std::vector<ColMeta> cols_;         // scan后生成的记录的字段
     size_t len_;                        // scan后生成的每条记录的长度
-    std::vector<Condition> fed_conds_;  // 同conds_，两个字段相同
 
     Rid rid_;
     std::unique_ptr<RecScan> scan_;     // table_iterator
@@ -70,11 +69,11 @@ class SeqScanExecutor : public AbstractExecutor {
     void seek_match() {
         while (!scan_->is_end()) {
             rid_ = scan_->rid();
-            if (fed_conds_.empty()) return;
+            if (conds_.empty()) return;
 
             auto record = fh_->get_record(rid_, context_);
             bool matched = true;
-            for (const auto& cond : fed_conds_) {
+            for (const auto& cond : conds_) {
                 if (!matches_condition(*record, cond)) {
                     matched = false;
                     break;
@@ -97,7 +96,6 @@ class SeqScanExecutor : public AbstractExecutor {
 
         context_ = context;
 
-        fed_conds_ = conds_;
     }
 
     const std::vector<ColMeta>& cols() const override{

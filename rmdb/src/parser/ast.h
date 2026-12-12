@@ -43,6 +43,12 @@ struct Help : public TreeNode {
 struct ShowTables : public TreeNode {
 };
 
+struct ShowIndex : public TreeNode {
+    std::string tab_name;
+
+    explicit ShowIndex(std::string tab_name_) : tab_name(std::move(tab_name_)) {}
+};
+
 struct TxnBegin : public TreeNode {
 };
 
@@ -137,11 +143,13 @@ struct StringLit : public Value {
 
     StringLit(std::string val_) : val(std::move(val_)) {}
 };
+enum class AggType { NONE, SUM, MAX, MIN, COUNT };  
 
 struct Col : public Expr {
     std::string tab_name;
     std::string col_name;
-
+    AggType agg=AggType::NONE;
+    std::string alias;
     Col(std::string tab_name_, std::string col_name_) :
             tab_name(std::move(tab_name_)), col_name(std::move(col_name_)) {}
 };
