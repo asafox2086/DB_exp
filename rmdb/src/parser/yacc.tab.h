@@ -96,11 +96,12 @@ extern int yydebug;
     AGG_MIN = 297,                 /* AGG_MIN  */
     AGG_COUNT = 298,               /* AGG_COUNT  */
     AS = 299,                      /* AS  */
-    IDENTIFIER = 300,              /* IDENTIFIER  */
-    VALUE_STRING = 301,            /* VALUE_STRING  */
-    VALUE_BIGINT = 302,            /* VALUE_BIGINT  */
-    VALUE_INT = 303,               /* VALUE_INT  */
-    VALUE_FLOAT = 304              /* VALUE_FLOAT  */
+    LIMIT = 300,                   /* LIMIT  */
+    IDENTIFIER = 301,              /* IDENTIFIER  */
+    VALUE_STRING = 302,            /* VALUE_STRING  */
+    VALUE_BIGINT = 303,            /* VALUE_BIGINT  */
+    VALUE_INT = 304,               /* VALUE_INT  */
+    VALUE_FLOAT = 305              /* VALUE_FLOAT  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif

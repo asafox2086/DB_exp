@@ -35,4 +35,5 @@ public:
     char *data_send_;
     int *offset_;
     bool ellipsis_;
+    bool header_only_ = false;  // 聚合结果遇到 LIMIT 0 时只输出表头
 };

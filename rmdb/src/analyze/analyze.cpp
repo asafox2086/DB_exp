@@ -49,6 +49,14 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
                 sel_col = check_column(all_cols, sel_col);  // 列元数据校验
             }
         }
+        for (auto &order : x->orders) {
+            auto &col = order->cols;
+            if (query->agg != ast::AggType::NONE && col->tab_name.empty() && col->col_name == query->alias) {
+                continue;
+            }
+            TabCol target{col->tab_name, col->col_name};
+            col->tab_name = check_column(all_cols, target).tab_name;
+        }
         //处理where条件
         get_clause(x->conds, query->conds);
         check_clause(query->tables, query->conds);

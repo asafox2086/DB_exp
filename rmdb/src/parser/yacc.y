@@ -51,7 +51,7 @@ WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_CO
 %type <sv_set_clauses> setClauses
 %type <sv_cond> condition
 %type <sv_conds> whereClause optWhereClause
-%type <sv_orderby>  order_clause opt_order_clause
+%type <sv_orderbys> order_list opt_order_clause
 %type <sv_orderby_dir> opt_asc_desc
 %type <sv_int> opt_limit
 
@@ -152,9 +152,9 @@ dml:
     {
         $$ = std::make_shared<UpdateStmt>($2, $4, $5);
     }
-    |   SELECT selector FROM tableList optWhereClause opt_order_clause
+    |   SELECT selector FROM tableList optWhereClause opt_order_clause opt_limit
     {
-        $$ = std::make_shared<SelectStmt>($2, $4, $5, $6);
+        $$ = std::make_shared<SelectStmt>($2, $4, $5, $6, $7);
     }
     ;
 
@@ -399,19 +399,27 @@ tableList:
     ;
 
 opt_order_clause:
-    ORDER BY order_clause      
-    { 
-        $$ = $3; 
+        ORDER BY order_list
+    {
+        $$ = std::move($3);
     }
-    |   /* epsilon */ { /* ignore*/ }
+    |   /* epsilon */
+    {
+        $$ = {};
+    }
     ;
 
-order_clause:
-      col  opt_asc_desc 
-    { 
-        $$ = std::make_shared<OrderBy>($1, $2);
+order_list:
+        col opt_asc_desc
+    {
+        $$ = {std::make_shared<OrderBy>($1, $2)};
     }
-    ;   
+    |   order_list ',' col opt_asc_desc
+    {
+        $$ = std::move($1);
+        $$.push_back(std::make_shared<OrderBy>($3, $4));
+    }
+    ;
 
 opt_asc_desc:
     ASC          { $$ = OrderBy_ASC;     }

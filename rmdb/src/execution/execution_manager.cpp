@@ -163,13 +163,17 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot, 
             std::string col_str;
             char *rec_buf = Tuple->data + col.offset;
             if (col.type == TYPE_INT) {
-                col_str = std::to_string(*(int *)rec_buf);
+                int value;
+                std::memcpy(&value, rec_buf, sizeof(value));
+                col_str = std::to_string(value);
             } else if(col.type==TYPE_BIGINT){
                 std::int64_t value;
                 std::memcpy(&value,rec_buf,sizeof(value));
                 col_str=std::to_string(value);
             } else if (col.type == TYPE_FLOAT) {
-                col_str = std::to_string(*(float *)rec_buf);
+                float value;
+                std::memcpy(&value, rec_buf, sizeof(value));
+                col_str = std::to_string(value);
             } else if (col.type == TYPE_STRING) {
                 col_str = std::string((char *)rec_buf, col.len);
                 col_str.resize(strlen(col_str.c_str()));
@@ -203,10 +207,11 @@ static void print_aggregate(const std::string &alias, const std::string &result,
                             Context *context) {
     std::ofstream outfile("output.txt", std::ios::app);
     outfile << "| " << alias << " |\n";
-    outfile << "| " << result << " |\n";
-
     RecordPrinter printer(1);
     printer.print_record({alias}, context);
+    if (context->header_only_) return;
+
+    outfile << "| " << result << " |\n";
     printer.print_record({result}, context);
 }
 

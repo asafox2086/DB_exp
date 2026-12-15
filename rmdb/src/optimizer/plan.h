@@ -118,21 +118,24 @@ class ProjectionPlan : public Plan
         
 };
 
-class SortPlan : public Plan
-{
-    public:
-        SortPlan(PlanTag tag, std::shared_ptr<Plan> subplan, TabCol sel_col, bool is_desc)
-        {
-            Plan::tag = tag;
-            subplan_ = std::move(subplan);
-            sel_col_ = sel_col;
-            is_desc_ = is_desc;
-        }
-        ~SortPlan(){}
-        std::shared_ptr<Plan> subplan_;
-        TabCol sel_col_;
-        bool is_desc_;
-        
+struct SortKey{
+    TabCol col;
+    bool is_desc;
+};
+
+class SortPlan : public Plan {
+public:
+    std::shared_ptr<Plan> subplan_;
+    std::vector<SortKey> sort_keys_;
+    int limit_;
+
+    SortPlan(PlanTag tag, std::shared_ptr<Plan> subplan,
+             std::vector<SortKey> sort_keys, int limit) {
+        Plan::tag = tag;
+        subplan_ = std::move(subplan);
+        sort_keys_ = std::move(sort_keys);
+        limit_ = limit;
+    }
 };
 
 // dml语句，包括insert; delete; update; select语句　
