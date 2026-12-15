@@ -27,6 +27,7 @@ WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_CO
 %token LEQ NEQ GEQ T_EOF
 %token BIGINT DATETIME
 %token AGG_SUM AGG_MAX AGG_MIN AGG_COUNT AS
+%token LIMIT
 
 // type-specific tokens
 %token <sv_str> IDENTIFIER VALUE_STRING VALUE_BIGINT
@@ -52,6 +53,7 @@ WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_CO
 %type <sv_conds> whereClause optWhereClause
 %type <sv_orderby>  order_clause opt_order_clause
 %type <sv_orderby_dir> opt_asc_desc
+%type <sv_int> opt_limit
 
 %%
 start:
@@ -416,6 +418,18 @@ opt_asc_desc:
     |  DESC      { $$ = OrderBy_DESC;    }
     |       { $$ = OrderBy_DEFAULT; }
     ;    
+
+opt_limit:
+        LIMIT VALUE_INT
+    {
+        if ($2 < 0) YYERROR;
+        $$ = $2;
+    }
+    |   /* epsilon */
+    {
+        $$ = -1;
+    }
+    ;
 
 tbName: IDENTIFIER;
 

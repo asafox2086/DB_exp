@@ -30,7 +30,6 @@ class QlManager {
    private:
     SmManager *sm_manager_;
     TransactionManager *txn_mgr_;
-
    public:
     QlManager(SmManager *sm_manager, TransactionManager *txn_mgr) 
         : sm_manager_(sm_manager),  txn_mgr_(txn_mgr) {}
@@ -39,6 +38,12 @@ class QlManager {
     void run_cmd_utility(std::shared_ptr<Plan> plan, txn_id_t *txn_id, Context *context);
     void select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot, std::vector<TabCol> sel_cols,
                         Context *context);
-
     void run_dml(std::unique_ptr<AbstractExecutor> exec);
+    void select_count(AbstractExecutor &input,const std::string &alias,Context *context);
+    void select_sum(AbstractExecutor &input, const TabCol &target,
+                const std::string &alias, Context *context);
+    void select_max(AbstractExecutor &input, const TabCol &target,
+                const std::string &alias, Context *context);
+    void select_min(AbstractExecutor &input, const TabCol &target,
+                const std::string &alias, Context *context);
 };

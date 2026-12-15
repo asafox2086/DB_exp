@@ -287,3 +287,8 @@ int main(int argc, char **argv) {
     }
     return 0;
 }
+
+// 三题共用（相对 src/）：parser/{lex.l,yacc.y,ast.h} 解析，analyze/analyze.cpp 分析，execution/execution_manager.cpp 输出。
+// 聚合：analyze/analyze.h 存函数和别名，optimizer/{plan.h,planner.cpp} 传计划，portal.h 分发，execution/execution_manager.{h,cpp} 计算。
+// BIGINT / DATETIME：defs.h 定类型，optimizer/planner.h 映射，common/common.h 存 8 字节，execution/executor_insert.h 转值，index/ix_index_handle.h 比较。
+// BIGINT 越界看 analyze/analyze.cpp；DATETIME 日期校验看 common/common.h。

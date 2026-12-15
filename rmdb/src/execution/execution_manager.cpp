@@ -199,6 +199,110 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot, 
     RecordPrinter::print_record_count(num_rec, context);
 }
 
+static void print_aggregate(const std::string &alias, const std::string &result,
+                            Context *context) {
+    std::ofstream outfile("output.txt", std::ios::app);
+    outfile << "| " << alias << " |\n";
+    outfile << "| " << result << " |\n";
+
+    RecordPrinter printer(1);
+    printer.print_record({alias}, context);
+    printer.print_record({result}, context);
+}
+
+void QlManager::select_count(AbstractExecutor &input, const std::string &alias,
+                             Context *context) {
+    std::int64_t count = 0;
+    for (input.beginTuple(); !input.is_end(); input.nextTuple()) {
+        ++count;
+    }
+
+    print_aggregate(alias, std::to_string(count), context);
+}
+
+void QlManager::select_sum(AbstractExecutor &input, const TabCol &target,
+                           const std::string &alias, Context *context) {
+    auto col = input.get_col(input.cols(), target);
+    if (col->type != TYPE_INT && col->type != TYPE_FLOAT) {
+        throw RMDBError("SUM requires an INT or FLOAT column");
+    }
+
+    input.beginTuple();
+    if (input.is_end()) {
+        print_aggregate(alias, "NULL", context);
+        return;
+    }
+
+    std::int64_t int_sum = 0;
+    double float_sum = 0;
+    for (; !input.is_end(); input.nextTuple()) {
+        auto record = input.Next();
+        const char *data = record->data + col->offset;
+
+        if (col->type == TYPE_INT) {
+            int value;
+            std::memcpy(&value, data, sizeof(value));
+            int_sum += value;
+        } else {
+            float value;
+            std::memcpy(&value, data, sizeof(value));
+            float_sum += value;
+        }
+    }
+
+    std::string result = col->type == TYPE_INT
+        ? std::to_string(int_sum)
+        : std::to_string(float_sum);
+    print_aggregate(alias, result, context);
+}
+
+static std::string extreme_value(AbstractExecutor &input, const TabCol &target,
+                                 bool find_max) {
+    auto col = input.get_col(input.cols(), target);
+    input.beginTuple();
+    if (input.is_end()) return "NULL";
+
+    auto best = input.Next();  // 先用第一行当作当前最优值
+    for (input.nextTuple(); !input.is_end(); input.nextTuple()) {
+        auto row = input.Next();
+        int cmp = ix_compare(row->data + col->offset,
+                             best->data + col->offset,
+                             col->type, col->len);
+
+        if ((find_max && cmp > 0) || (!find_max && cmp < 0)) {
+            best = std::move(row);
+        }
+    }
+
+    const char *data = best->data + col->offset;
+    switch (col->type) {
+        case TYPE_INT: {
+            int value;
+            std::memcpy(&value, data, sizeof(value));
+            return std::to_string(value);
+        }
+        case TYPE_FLOAT: {
+            float value;
+            std::memcpy(&value, data, sizeof(value));
+            return std::to_string(value);
+        }
+        case TYPE_STRING:
+            return std::string(data, strnlen(data, col->len));
+        default:
+            throw RMDBError("MAX/MIN requires INT, FLOAT or CHAR");
+    }
+}
+
+void QlManager::select_max(AbstractExecutor &input, const TabCol &target,
+                           const std::string &alias, Context *context) {
+    print_aggregate(alias, extreme_value(input, target, true), context);
+}
+
+void QlManager::select_min(AbstractExecutor &input, const TabCol &target,
+                           const std::string &alias, Context *context) {
+    print_aggregate(alias, extreme_value(input, target, false), context);
+}
+
 // 执行DML语句
 void QlManager::run_dml(std::unique_ptr<AbstractExecutor> exec){
     exec->Next();

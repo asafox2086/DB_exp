@@ -304,10 +304,13 @@ std::shared_ptr<Plan> Planner::generate_select_plan(std::shared_ptr<Query> query
     //物理优化
     auto sel_cols = query->cols;
     std::shared_ptr<Plan> plannerRoot = physical_optimization(query, context);
-    plannerRoot = std::make_shared<ProjectionPlan>(T_Projection, std::move(plannerRoot), 
-                                                        std::move(sel_cols));
+    auto projection = std::make_shared<ProjectionPlan>(
+            T_Projection, std::move(plannerRoot), std::move(sel_cols));
 
-    return plannerRoot;
+        projection->agg_ = query->agg;
+        projection->alias_ = query->alias;
+    return projection;
+
 }
 
 // 生成DDL语句和DML语句的查询执行计划

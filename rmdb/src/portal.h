@@ -30,7 +30,11 @@ typedef enum portalTag{
     PORTAL_ONE_SELECT,
     PORTAL_DML_WITHOUT_SELECT,
     PORTAL_MULTI_QUERY,
-    PORTAL_CMD_UTILITY
+    PORTAL_CMD_UTILITY,
+    PORTAL_COUNT,
+    PORTAL_SUM,
+    PORTAL_MAX,
+    PORTAL_MIN
 } portalTag;
 
 
@@ -68,6 +72,22 @@ class Portal
                 case T_select:
                 {
                     std::shared_ptr<ProjectionPlan> p = std::dynamic_pointer_cast<ProjectionPlan>(x->subplan_);
+                    if(p->agg_==ast::AggType::COUNT){
+                        auto input = convert_plan_executor(p->subplan_, context);
+                        return std::make_shared<PortalStmt>(
+                            PORTAL_COUNT, std::vector<TabCol>{}, std::move(input), p);
+                    }
+                    if(p->agg_==ast::AggType::SUM){
+                        auto input = convert_plan_executor(p->subplan_, context);
+                        return std::make_shared<PortalStmt>(
+                            PORTAL_SUM, std::vector<TabCol>{}, std::move(input), p);
+                    }
+                    if (p->agg_ == ast::AggType::MAX || p->agg_ == ast::AggType::MIN) {
+                        auto tag = (p->agg_ == ast::AggType::MAX) ? PORTAL_MAX : PORTAL_MIN;
+                        auto input = convert_plan_executor(p->subplan_, context);
+                        return std::make_shared<PortalStmt>(
+                            tag, std::vector<TabCol>{}, std::move(input), p);
+                    }
                     std::unique_ptr<AbstractExecutor> root= convert_plan_executor(p, context);
                     return std::make_shared<PortalStmt>(PORTAL_ONE_SELECT, std::move(p->sel_cols_), std::move(root), plan);
                 }
@@ -138,6 +158,30 @@ class Portal
             case PORTAL_CMD_UTILITY:
             {
                 ql->run_cmd_utility(portal->plan, txn_id, context);
+                break;
+            }
+            case PORTAL_COUNT:
+            {
+                auto p = std::static_pointer_cast<ProjectionPlan>(portal->plan);
+                ql->select_count(*portal->root, p->alias_, context);
+                break;
+            }
+            case PORTAL_SUM:
+            {
+                auto p = std::static_pointer_cast<ProjectionPlan>(portal->plan);
+                ql->select_sum(*portal->root, p->sel_cols_.front(), p->alias_, context);
+                break;
+            }
+            case PORTAL_MAX:
+            {
+                auto p = std::static_pointer_cast<ProjectionPlan>(portal->plan);
+                ql->select_max(*portal->root, p->sel_cols_.front(), p->alias_, context);
+                break;
+            }
+            case PORTAL_MIN:
+            {
+                auto p = std::static_pointer_cast<ProjectionPlan>(portal->plan);
+                ql->select_min(*portal->root, p->sel_cols_.front(), p->alias_, context);
                 break;
             }
             default:

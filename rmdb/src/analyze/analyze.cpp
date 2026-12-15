@@ -26,6 +26,10 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
 
         // 处理target list，再target list中添加上表名，例如 a.id
         for (auto &sv_sel_col : x->cols) {
+            if (sv_sel_col->agg != ast::AggType::NONE) {
+                query->agg = sv_sel_col->agg;
+                query->alias = sv_sel_col->alias;
+            }
             TabCol sel_col = {.tab_name = sv_sel_col->tab_name, .col_name = sv_sel_col->col_name};
             query->cols.push_back(sel_col);
         }
@@ -41,6 +45,7 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
         } else {
             // infer table name from column name
             for (auto &sel_col : query->cols) {
+                if (query->agg == ast::AggType::COUNT && sel_col.col_name == "*") continue;
                 sel_col = check_column(all_cols, sel_col);  // 列元数据校验
             }
         }

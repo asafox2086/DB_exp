@@ -113,6 +113,8 @@ class ProjectionPlan : public Plan
         ~ProjectionPlan(){}
         std::shared_ptr<Plan> subplan_;
         std::vector<TabCol> sel_cols_;
+        ast::AggType agg_=ast::AggType::NONE;
+        std::string alias_;
         
 };
 
