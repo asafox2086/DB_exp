@@ -33,6 +33,8 @@ Transaction * TransactionManager::begin(Transaction* txn, LogManager* log_manage
     return txn;
 }
 
+
+
 /**
  * @description: 事务的提交方法
  * @param {Transaction*} txn 需要提交的事务
@@ -50,6 +52,10 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
         delete record;
     }
     write_set->clear();
+
+    auto locks=*txn->get_lock_set();
+    for(const auto &id:locks) lock_manager_->unlock(txn,id);
+    txn->get_lock_set()->clear();
     txn->set_state(TransactionState::COMMITTED);
 }
 
@@ -59,7 +65,7 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
  * @param {LogManager} *log_manager 日志管理器指针
  */
 void TransactionManager::abort(Transaction * txn, LogManager *log_manager) {
-    // Todo:
+    // Done:
     // 1. 回滚所有写操作
     // 2. 释放所有锁
     // 3. 清空事务相关资源，eg.锁集
@@ -104,6 +110,8 @@ void TransactionManager::abort(Transaction * txn, LogManager *log_manager) {
         writes->pop_back();
         delete w;
     }
-
+    auto locks=*txn->get_lock_set();
+    for(const auto &id:locks) lock_manager_->unlock(txn,id);
+    txn->get_lock_set()->clear();
     txn->set_state(TransactionState::ABORTED);
 }

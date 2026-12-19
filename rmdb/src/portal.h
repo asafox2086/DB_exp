@@ -68,6 +68,10 @@ class Portal
         } else if (auto x = std::dynamic_pointer_cast<DDLPlan>(plan)) {
             return std::make_shared<PortalStmt>(PORTAL_MULTI_QUERY, std::vector<TabCol>(), std::unique_ptr<AbstractExecutor>(),plan);
         } else if (auto x = std::dynamic_pointer_cast<DMLPlan>(plan)) {
+            if(x->tag!=T_select){
+                int fd=sm_manager_->fhs_.at(x->tab_name_)->GetFd();
+                context->lock_mgr_->lock_exclusive_on_table(context->txn_,fd);
+            }
             switch(x->tag) {
                 case T_select:
                 {
@@ -201,6 +205,8 @@ class Portal
             return std::make_unique<ProjectionExecutor>(convert_plan_executor(x->subplan_, context), 
                                                         x->sel_cols_);
         } else if(auto x = std::dynamic_pointer_cast<ScanPlan>(plan)) {
+            int fd=sm_manager_->fhs_.at(x->tab_name_)->GetFd();
+            context->lock_mgr_->lock_shared_on_table(context->txn_,fd);
             if(x->tag == T_SeqScan) {
                 return std::make_unique<SeqScanExecutor>(sm_manager_, x->tab_name_, x->conds_, context);
             }

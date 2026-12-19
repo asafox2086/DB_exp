@@ -72,7 +72,24 @@ bool LockManager::lock_shared_on_table(Transaction* txn, int tab_fd) {
  * @param {int} tab_fd 目标表的fd
  */
 bool LockManager::lock_exclusive_on_table(Transaction* txn, int tab_fd) {
+    std::scoped_lock lock{latch_};
+
+    LockDataId id(tab_fd,LockDataType::TABLE);
+    auto &queue=lock_table_[id];
+    auto txn_id=txn->get_transaction_id();
+    for(auto &req:queue.request_queue_){
+        if(req.txn_id_!=txn_id) {//别人有了
+            throw TransactionAbortException(
+                txn_id, AbortReason::DEADLOCK_PREVENTION);  
+        }
+    }
     
+    queue.request_queue_.clear();
+    queue.request_queue_.emplace_back(txn_id,LockMode::EXLUCSIVE);
+    queue.request_queue_.back().granted_=true;
+    queue.group_lock_mode_=GroupLockMode::X;
+    txn->get_lock_set()->insert(id);
+    txn->set_state(TransactionState::GROWING);
     return true;
 }
 
@@ -105,6 +122,21 @@ bool LockManager::lock_IX_on_table(Transaction* txn, int tab_fd) {
  * @param {LockDataId} lock_data_id 要释放的锁ID
  */
 bool LockManager::unlock(Transaction* txn, LockDataId lock_data_id) {
-   
+    std::scoped_lock lock{latch_};
+
+    bool flag=false;
+    auto &queue=lock_table_[lock_data_id];
+    auto txn_id=txn->get_transaction_id();
+    for(auto it=queue.request_queue_.begin();it!=queue.request_queue_.end();it++){
+        if(it->txn_id_==txn_id){
+            queue.request_queue_.erase(it);
+            flag=true;
+            break;
+        }
+    }
+    if(!flag) return false;
+    if(queue.request_queue_.empty()) lock_table_.erase(lock_data_id);
+    txn->get_lock_set()->erase(lock_data_id);
+    txn->set_state(TransactionState::SHRINKING);
     return true;
 }

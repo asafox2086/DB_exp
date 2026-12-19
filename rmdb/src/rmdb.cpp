@@ -167,7 +167,7 @@ void *client_handler(void *sock_fd) {
         }
         yy_delete_buffer(buf);
         // 如果是单挑语句，需要按照一个完整的事务来执行，所以执行完当前语句后，自动提交事务
-        if(context->txn_->get_txn_mode() == false)
+        if(context->txn_->get_txn_mode() == false && context->txn_->get_state()!=TransactionState::ABORTED)
         {
             txn_manager->commit(context->txn_, context->log_mgr_);
         }
@@ -176,6 +176,16 @@ void *client_handler(void *sock_fd) {
     }
 
     // Clear
+    {
+        std::scoped_lock lock{statement_mutex};
+        auto txn=txn_manager->get_transaction(txn_id);
+
+        if(!should_exit && txn!=nullptr &&
+        txn->get_state()!=TransactionState::COMMITTED &&
+        txn->get_state()!=TransactionState::ABORTED){
+            txn_manager->abort(txn,log_manager.get());
+        }
+    }
     std::cout << "Terminating current client_connection..." << std::endl;
     close(fd);           // close a file descriptor.
     pthread_exit(NULL);  // terminate calling thread!
