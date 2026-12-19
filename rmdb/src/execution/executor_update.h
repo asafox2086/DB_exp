@@ -71,8 +71,16 @@ class UpdateExecutor : public AbstractExecutor {
             }
             indexes.undo();
             throw;
+        } 
+        if(context_->txn_->get_txn_mode()){
+            for(const auto &row : rows){
+                context_->txn_->append_write_record(
+                new WriteRecord(WType::UPDATE_TUPLE,tab_name_,row.rid,*row.before)
+            );
+            }
         }
         return nullptr;
+        
     }
 
     Rid &rid() override { return _abstract_rid; }

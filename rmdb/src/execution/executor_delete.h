@@ -39,8 +39,8 @@ class DeleteExecutor : public AbstractExecutor {
     std::unique_ptr<RmRecord> Next() override {
         for (const Rid &rid : rids_) {
             IndexChanges indexes(context_);
-            if (!tab_.indexes.empty()) {
-                auto record = fh_->get_record(rid, context_);
+            auto record = fh_->get_record(rid, context_);
+            if (!tab_.indexes.empty()) {    
                 indexes.stage(*sm_manager_, tab_, rid, record->data, nullptr);
                 indexes.apply();
             }
@@ -49,6 +49,11 @@ class DeleteExecutor : public AbstractExecutor {
             } catch (...) {
                 indexes.undo();
                 throw;
+            }
+            if(context_->txn_->get_txn_mode()){
+                context_->txn_->append_write_record(
+                    new WriteRecord(WType::DELETE_TUPLE,tab_name_,rid,*record)
+                );
             }
         }
         return nullptr;

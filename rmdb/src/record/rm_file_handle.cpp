@@ -67,7 +67,36 @@ Rid RmFileHandle::insert_record(char* buf, Context* context) {
  * @param {char*} buf 要插入记录的数据
  */
 void RmFileHandle::insert_record(const Rid& rid, char* buf) {
-    
+    RmPageHandle handle=fetch_page_handle(rid.page_no);
+    PageId page_id=handle.page->get_page_id();
+
+    std::memcpy(handle.get_slot(rid.slot_no),buf,file_hdr_.record_size);
+    Bitmap::set(handle.bitmap,rid.slot_no);
+    ++handle.page_hdr->num_records;
+
+    if(handle.page_hdr->num_records==file_hdr_.num_records_per_page){
+        int next=handle.page_hdr->next_free_page_no;
+        int cur=file_hdr_.first_free_page_no;
+
+        if(cur==rid.page_no){
+            file_hdr_.first_free_page_no=next;
+        }else{
+            while(cur!=RM_NO_PAGE){
+                auto prev=fetch_page_handle(cur);
+                int no=prev.page_hdr->next_free_page_no;
+                if(no==rid.page_no){
+                    prev.page_hdr->next_free_page_no=next;
+                    buffer_pool_manager_->unpin_page(prev.page->get_page_id(),true);
+                    break;
+                }
+                buffer_pool_manager_->unpin_page(prev.page->get_page_id(),false);
+                cur=no;
+            }
+        }
+        handle.page_hdr->next_free_page_no=RM_NO_PAGE;
+    }
+
+    buffer_pool_manager_->unpin_page(page_id,true);
 }
 
 /**
@@ -129,7 +158,7 @@ void RmFileHandle::update_record(const Rid& rid, char* buf, Context* context) {
  * @return {RmPageHandle} 指定页面的句柄
  */
 RmPageHandle RmFileHandle::fetch_page_handle(int page_no) const {
-    // Todo:
+    // DONE
     // 使用缓冲池获取指定页面，并生成page_handle返回给上层
     // if page_no is invalid, throw PageNotExistError exception
     if(page_no<RM_FIRST_RECORD_PAGE||page_no>=file_hdr_.num_pages){
@@ -145,7 +174,7 @@ RmPageHandle RmFileHandle::fetch_page_handle(int page_no) const {
  * @return {RmPageHandle} 新的PageHandle
  */
 RmPageHandle RmFileHandle::create_new_page_handle() {
-    // Todo:
+    // DONE
     // 1.使用缓冲池来创建一个新page
     // 2.更新page handle中的相关信息
     // 3.更新file_hdr_

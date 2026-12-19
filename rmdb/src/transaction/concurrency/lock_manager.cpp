@@ -41,7 +41,27 @@ bool LockManager::lock_exclusive_on_record(Transaction* txn, const Rid& rid, int
  * @param {int} tab_fd 目标表的fd
  */
 bool LockManager::lock_shared_on_table(Transaction* txn, int tab_fd) {
+    std::scoped_lock lock{latch_};
+
+    LockDataId id(tab_fd,LockDataType::TABLE);
+    auto &queue=lock_table_[id];
+    auto txn_id=txn->get_transaction_id();
+    for(auto &req:queue.request_queue_){
+        if(req.txn_id_==txn_id) {//自己有了
+            return true;
+        }
+        if(req.lock_mode_==LockMode::EXLUCSIVE){
+            throw TransactionAbortException(
+                txn_id, AbortReason::DEADLOCK_PREVENTION);  
+        }
+
+    }
     
+    queue.request_queue_.emplace_back(txn_id,LockMode::SHARED);
+    queue.request_queue_.back().granted_=true;    
+    queue.group_lock_mode_=GroupLockMode::S;
+    txn->get_lock_set()->insert(id);
+    txn->set_state(TransactionState::GROWING);
     return true;
 }
 

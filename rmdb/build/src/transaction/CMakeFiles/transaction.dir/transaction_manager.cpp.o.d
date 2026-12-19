@@ -258,4 +258,5 @@ src/transaction/CMakeFiles/transaction.dir/transaction_manager.cpp.o: \
  /home/asafox/DB_exp/rmdb/src/record/rm_file_handle.h \
  /home/asafox/DB_exp/rmdb/src/record/bitmap.h \
  /usr/include/c++/13/cinttypes /usr/include/inttypes.h \
- /home/asafox/DB_exp/rmdb/src/common/context.h
+ /home/asafox/DB_exp/rmdb/src/common/context.h \
+ /home/asafox/DB_exp/rmdb/src/execution/index_changes.h

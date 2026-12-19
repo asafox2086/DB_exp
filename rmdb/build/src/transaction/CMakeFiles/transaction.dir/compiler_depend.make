@@ -306,6 +306,7 @@ src/transaction/CMakeFiles/transaction.dir/transaction_manager.cpp.o: /home/asaf
   /home/asafox/DB_exp/rmdb/src/common/context.h \
   /home/asafox/DB_exp/rmdb/src/defs.h \
   /home/asafox/DB_exp/rmdb/src/errors.h \
+  /home/asafox/DB_exp/rmdb/src/execution/index_changes.h \
   /home/asafox/DB_exp/rmdb/src/index/ix.h \
   /home/asafox/DB_exp/rmdb/src/index/ix_defs.h \
   /home/asafox/DB_exp/rmdb/src/index/ix_index_handle.h \
@@ -1047,6 +1048,8 @@ src/transaction/CMakeFiles/transaction.dir/transaction_manager.cpp.o: /home/asaf
 /usr/include/c++/13/bits/functional_hash.h:
 
 /usr/include/errno.h:
+
+/home/asafox/DB_exp/rmdb/src/execution/index_changes.h:
 
 /usr/include/c++/13/bits/hash_bytes.h:
 
